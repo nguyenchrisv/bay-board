@@ -74,7 +74,15 @@ export class PoseyClient {
 
   // GET /pins - list all pins
   async listPins() {
-    return this.request("GET", "/pins");
+    const response = await this.request("GET", "/pins");
+    // Normalize response: accept both bare array and {pins: [...]}
+    if (Array.isArray(response)) {
+      return response;
+    }
+    if (response && Array.isArray(response.pins)) {
+      return response.pins;
+    }
+    return [];
   }
 
   // GET /pins/:name - get single pin (we'll filter client-side for now)
