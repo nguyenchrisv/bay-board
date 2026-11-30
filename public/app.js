@@ -615,10 +615,9 @@ function handleInPlaceDragStart(e) {
   const tile = e.currentTarget;
   const mode = tile.dataset.mode;
 
-  // Get index from layout model (respects CSS order), not DOM order
+  // Get index from layout model (full layout, including hidden tiles)
   const layout = layoutModel.getLayout();
-  const visibleTiles = layout.filter(t => !t.hidden);
-  const index = visibleTiles.findIndex(t => t.id === mode);
+  const index = layout.findIndex(t => t.id === mode);
 
   // Create ghost element for visual feedback
   const ghost = tile.cloneNode(true);
@@ -670,18 +669,27 @@ function handleInPlaceDragMove(e) {
   if (!container) return;
 
   const boards = container.querySelectorAll(".board:not([hidden]):not(.dragging)");
-  let foundTarget = false;
+
+  // Clear indicators on all boards up front; only boards under the pointer get one
+  for (const board of boards) {
+    board.classList.remove("drag-over-above", "drag-over-below", "drag-over-left", "drag-over-right");
+  }
 
   // Detect if we're in multi-column grid layout (desktop >= 900px)
   const isMultiColumn = window.innerWidth >= 900;
 
+  let foundTarget = false;
+
   for (const board of boards) {
     const rect = board.getBoundingClientRect();
+
+    // Only consider boards that actually contain the pointer
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+      continue;
+    }
+
     const midY = rect.top + rect.height / 2;
     const midX = rect.left + rect.width / 2;
-
-    // Clear previous indicators
-    board.classList.remove("drag-over-above", "drag-over-below", "drag-over-left", "drag-over-right");
 
     if (isMultiColumn) {
       // In multi-column grid, check both X and Y for 2D drop targeting
@@ -689,59 +697,39 @@ function handleInPlaceDragMove(e) {
       const isTopHalf = e.clientY < midY;
 
       if (isTopHalf && isLeftHalf) {
-        // Top-left quadrant: above
         board.classList.add("drag-over-above");
-        if (!foundTarget) {
-          dragState.dropTarget = { board, position: "above" };
-          foundTarget = true;
-        }
+        dragState.dropTarget = { board, position: "above" };
       } else if (isTopHalf && !isLeftHalf) {
-        // Top-right quadrant: left (before this board horizontally)
         board.classList.add("drag-over-left");
-        if (!foundTarget) {
-          dragState.dropTarget = { board, position: "left" };
-          foundTarget = true;
-        }
+        dragState.dropTarget = { board, position: "left" };
       } else if (!isTopHalf && isLeftHalf) {
-        // Bottom-left quadrant: right (after this board horizontally)
         board.classList.add("drag-over-right");
-        if (!foundTarget) {
-          dragState.dropTarget = { board, position: "right" };
-          foundTarget = true;
-        }
+        dragState.dropTarget = { board, position: "right" };
       } else {
-        // Bottom-right quadrant: below
         board.classList.add("drag-over-below");
-        if (!foundTarget) {
-          dragState.dropTarget = { board, position: "below" };
-          foundTarget = true;
-        }
+        dragState.dropTarget = { board, position: "below" };
       }
     } else {
       // Single column (mobile/tablet): Y-only targeting
       if (e.clientY < midY) {
-        // Show drop indicator above this board
         board.classList.add("drag-over-above");
-        if (!foundTarget) {
-          dragState.dropTarget = { board, position: "above" };
-          foundTarget = true;
-        }
+        dragState.dropTarget = { board, position: "above" };
       } else {
         board.classList.add("drag-over-below");
-        if (!foundTarget) {
-          dragState.dropTarget = { board, position: "below" };
-          foundTarget = true;
-        }
+        dragState.dropTarget = { board, position: "below" };
       }
     }
+    foundTarget = true;
+    break; // pointer is inside exactly one board (rects don't overlap in a grid)
   }
 
-  // If no target found (dragging below all), target is after last
+  // If no target found (dragging below all / in a gap), target is after last
   if (!foundTarget) {
-    const allBoards = container.querySelectorAll(".board:not([hidden]):not(.dragging)");
-    const lastBoard = allBoards[allBoards.length - 1];
+    const lastBoard = boards[boards.length - 1];
     if (lastBoard) {
       dragState.dropTarget = { board: lastBoard, position: "below" };
+    } else {
+      dragState.dropTarget = null;
     }
   }
 }
