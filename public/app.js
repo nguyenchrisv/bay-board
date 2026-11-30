@@ -749,35 +749,20 @@ function handleInPlaceDragMove(e) {
 function handleInPlaceDragEnd(e) {
   if (!dragState) return;
 
-  // Use the tracked drop target from drag move
+  const sourceMode = dragState.sourceMode;
   let newIndex = dragState.currentIndex;
 
   if (dragState.dropTarget) {
     const container = document.querySelector(".transit-boards");
     if (container) {
-      // Get visible boards in layout order (matching layoutModel.getLayout())
       const layout = layoutModel.getLayout();
-      const visibleTiles = layout.filter(t => !t.hidden);
-      const visibleModes = visibleTiles.map(t => t.id);
-
       const targetMode = dragState.dropTarget.board.dataset.mode;
-      const targetIndex = visibleModes.indexOf(targetMode);
+      const position = dragState.dropTarget.position;
 
-      if (targetIndex !== -1) {
-        switch (dragState.dropTarget.position) {
-          case "above":
-            newIndex = targetIndex;
-            break;
-          case "below":
-            newIndex = targetIndex + 1;
-            break;
-          case "left":
-            newIndex = targetIndex;
-            break;
-          case "right":
-            newIndex = targetIndex + 1;
-            break;
-        }
+      // Use the pure helper to compute the correct full-layout insertion index
+      const computedIndex = LayoutModel.computeDropIndex(layout, sourceMode, targetMode, position);
+      if (computedIndex !== -1) {
+        newIndex = computedIndex;
       }
     }
   }
@@ -793,10 +778,9 @@ function handleInPlaceDragEnd(e) {
 
   // Perform the move if index changed
   if (newIndex !== dragState.currentIndex) {
-    const mode = dragState.sourceMode;
-    layoutModel.moveTile(mode, newIndex);
+    layoutModel.moveTile(sourceMode, newIndex);
     applyLayoutToBoards();
-    announcePositionChange(mode, newIndex);
+    announcePositionChange(sourceMode, newIndex);
   }
 
   // Clean up

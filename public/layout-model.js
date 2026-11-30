@@ -143,6 +143,36 @@ class LayoutModel {
       }
     }
   }
+
+  /**
+   * Compute the full-layout insertion index for a drag-and-drop operation.
+   * @param {Array} layout - Full layout array (including hidden tiles)
+   * @param {string} sourceId - ID of the tile being dragged
+   * @param {string} targetId - ID of the drop target tile
+   * @param {string} position - "above" | "below" | "left" | "right"
+   * @returns {number} Index in the full layout (after source removal) where source should be inserted,
+   *   or -1 if source or target not found
+   */
+  static computeDropIndex(layout, sourceId, targetId, position) {
+    const sourceIndex = layout.findIndex(t => t.id === sourceId);
+    if (sourceIndex === -1) return -1;
+
+    // Full layout without the source tile
+    const fullWithoutSource = layout.filter(t => t.id !== sourceId);
+    const targetIndex = fullWithoutSource.findIndex(t => t.id === targetId);
+    if (targetIndex === -1) return -1; // target not found (should not happen for visible targets)
+
+    switch (position) {
+      case "above":
+      case "left":
+        return targetIndex;
+      case "below":
+      case "right":
+        return targetIndex + 1;
+      default:
+        return targetIndex;
+    }
+  }
 }
 
 // Export for ES modules (browser and Node with --experimental-vm-modules)
