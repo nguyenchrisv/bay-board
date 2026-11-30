@@ -373,3 +373,44 @@ describe("Toggles API endpoints", () => {
     assert.equal(res.status, 404);
   });
 });
+
+describe("Config endpoint sanitization", () => {
+  test("GET /api/config does not leak poseyTubeUrl or poseyTubeToken", async () => {
+    // Set up config with posey-tube credentials
+    setTestConfig(async () => ({
+      poseyTubeUrl: "http://localhost:1234",
+      poseyTubeToken: "secret-token",
+    }));
+
+    const res = await fetch(`http://localhost:${testPort}/api/config`);
+    const data = await res.json();
+    assert.equal(res.status, 200);
+
+    // Verify no raw credentials in response
+    assert.equal(data.poseyTubeUrl, undefined);
+    assert.equal(data.poseyTubeToken, undefined);
+    // Verify sanitized config structure
+    assert.ok(!data.toggles?.enabled || typeof data.toggles.enabled === "boolean");
+  });
+
+  test("GET /api/config includes toggles.enabled when posey configured", async () => {
+    setTestConfig(async () => ({
+      poseyTubeUrl: "http://localhost:1234",
+      poseyTubeToken: "secret-token",
+    }));
+
+    const res = await fetch(`http://localhost:${testPort}/api/config`);
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.toggles?.enabled, true);
+  });
+
+  test("GET /api/config includes toggles.enabled: false when posey not configured", async () => {
+    setTestConfig(async () => ({}));
+
+    const res = await fetch(`http://localhost:${testPort}/api/config`);
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.toggles?.enabled, false);
+  });
+});

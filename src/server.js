@@ -139,6 +139,7 @@ export async function handleRequest(req, res) {
         ferry: config.ferry ? { stops: config.ferry.stops } : null,
         bus: config.bus ? { stops: config.bus.stops } : null,
         strava: config.strava ? { enabled: !!config.strava.clientId } : null,
+        toggles: { enabled: isPoseyEnabled(config) },
         wallRotationMs: config.wallRotationMs,
       };
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
