@@ -4,7 +4,7 @@
 const TOGGLE_POLL_INTERVAL_MS = 2_000;
 
 let toggleTilesContainer = null;
-let previousToggleVersion = 0;
+let previousToggleVersion = -1;
 let previousToggles = [];
 let togglePollTimer = null;
 let isVisible = false;
