@@ -357,12 +357,21 @@ function renderToggles(boardEl, data) {
       }
     }
 
-    tile.innerHTML = `
-      <span class="toggle-label">${toggle.label}</span>
-      <div class="toggle-state">
-        <span class="toggle-value ${toggle.value ? "on" : "off"}">${toggle.value ? "ON" : "OFF"}</span>
-      </div>
-    `;
+    // Build with textContent — label comes from posey-tube, never innerHTML (XSS)
+    const labelEl = document.createElement("span");
+    labelEl.className = "toggle-label";
+    labelEl.textContent = toggle.label;
+
+    const stateEl = document.createElement("div");
+    stateEl.className = "toggle-state";
+
+    const valueEl = document.createElement("span");
+    valueEl.className = `toggle-value ${toggle.value ? "on" : "off"}`;
+    valueEl.textContent = toggle.value ? "ON" : "OFF";
+
+    stateEl.appendChild(valueEl);
+    tile.appendChild(labelEl);
+    tile.appendChild(stateEl);
 
     // Click to flip
     tile.addEventListener("click", () => handleToggleClick(toggle.name, !toggle.value, tile));
@@ -545,12 +554,28 @@ function initWallMode(config) {
   // Start rotation timer
   startWallRotation();
 
+  // Start toggle polling if toggles are in the wall rotation — pollToggles
+  // skips hidden boards, so it only fetches while the toggles board is shown
+  if (wallModes.includes("toggles") && boards.toggles) {
+    startTogglePolling();
+  }
+
   // Add tap/click handler to advance to next board
   document.body.addEventListener("click", handleWallTap);
   document.body.addEventListener("keydown", handleWallKeydown);
 }
 
 function showBoardError(boardEl, message) {
+  // Toggles board has a grid, not a departures table
+  const grid = boardEl.querySelector(".toggles-grid");
+  if (grid) {
+    grid.innerHTML = "";
+    const div = document.createElement("div");
+    div.className = "loading-row";
+    div.textContent = `ERROR: ${message}`;
+    grid.appendChild(div);
+    return;
+  }
   const tbody = boardEl.querySelector(".departures tbody");
   if (!tbody) return;
   tbody.innerHTML = "";
