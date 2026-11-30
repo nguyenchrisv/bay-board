@@ -23,6 +23,7 @@ import {
 import { MAX_CONSECUTIVE_FAILURES, shouldShowError, resetConsecutiveFailures, markGoodDataReceived } from "./error-logic.js";
 
 import { LayoutModel } from "./layout-model.js";
+import { initToggleTiles, setToggleTilesVisible } from "./toggle-tiles.js";
 
 const POLL_INTERVAL_MS = 30_000;
 const STALE_THRESHOLD_MS = 2 * 60 * 1000; // 2 minutes
@@ -93,6 +94,9 @@ const DEFAULT_TILES = [
 let layoutModel;
 let editModeActive = false;
 let dragState = null; // { sourceEl, sourceMode, ghostEl, startX, startY }
+
+// Toggle tiles state
+let toggleTilesInitialized = false;
 
 function updateClock() {
   const now = new Date();
@@ -432,12 +436,28 @@ function showWallBoard(index) {
     if (board) board.hidden = true;
   }
 
+  // Hide toggle tiles container
+  const toggleTilesContainer = document.getElementById("toggle-tiles");
+  if (toggleTilesContainer) toggleTilesContainer.hidden = true;
+
   // Show current board
   const mode = wallModes[index];
   const boardEl = boards[mode];
   if (boardEl) {
     boardEl.hidden = false;
     boardEl.dataset.active = "true";
+  }
+
+  // Handle toggle tiles visibility
+  if (mode === "toggles" && toggleTilesContainer) {
+    if (!toggleTilesInitialized) {
+      initToggleTiles();
+      toggleTilesInitialized = true;
+    }
+    toggleTilesContainer.hidden = false;
+    setToggleTilesVisible(true);
+  } else {
+    setToggleTilesVisible(false);
   }
 }
 
@@ -938,13 +958,20 @@ function init() {
   // Check for wall mode
   if (isWallMode()) {
     // Fetch config to determine which modes are available
-    fetch("/api/config").then(res => res.json()).then(config => {
-      initWallMode(config);
-    }).catch(err => {
-      console.error("Failed to load config for wall mode:", err);
-      // Fallback: assume all modes
-      initWallMode({ bart: { stations: ["FTVL"] }, ferry: { stops: ["7206"] }, bus: { stops: ["57727"] } });
-    });
+    fetch("/api/config")
+      .then((res) => res.json())
+      .then((config) => {
+        initWallMode(config);
+      })
+      .catch((err) => {
+        console.error("Failed to load config for wall mode:", err);
+        // Fallback: assume all modes
+        initWallMode({
+          bart: { stations: ["FTVL"] },
+          ferry: { stops: ["7206"] },
+          bus: { stops: ["57727"] },
+        });
+      });
     return;
   }
 
@@ -955,6 +982,14 @@ function init() {
   setInterval(updateClock, 1000);
   poll();
   setInterval(poll, POLL_INTERVAL_MS);
+
+  // Initialize toggle tiles in normal mode
+  if (!toggleTilesInitialized) {
+    initToggleTiles();
+    toggleTilesInitialized = true;
+  }
+  // Start toggle tiles polling in normal mode (always visible)
+  setToggleTilesVisible(true);
 
   // Tab switching
   for (const tab of tabs) {
