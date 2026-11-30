@@ -614,7 +614,12 @@ function handleInPlaceDragStart(e) {
 
   const tile = e.currentTarget;
   const mode = tile.dataset.mode;
-  const index = Array.from(tile.parentNode.children).indexOf(tile);
+
+  // Get current index from layout model (visible tiles only), not DOM order
+  const layout = layoutModel.getLayout();
+  const visibleTiles = layout.filter(t => !t.hidden);
+  const currentIndex = visibleTiles.findIndex(t => t.id === mode);
+  if (currentIndex === -1) return;
 
   // Create ghost element for visual feedback
   const ghost = tile.cloneNode(true);
@@ -634,7 +639,7 @@ function handleInPlaceDragStart(e) {
     ghostEl: ghost,
     startX: e.clientX,
     startY: e.clientY,
-    currentIndex: index,
+    currentIndex: currentIndex,
     dropTarget: null, // Track the current drop target
   };
 
@@ -668,14 +673,37 @@ function handleInPlaceDragMove(e) {
   const boards = container.querySelectorAll(".board:not([hidden]):not(.dragging)");
   let foundTarget = false;
 
+  // Get the drag ghost center for more precise targeting
+  const ghostX = e.clientX;
+  const ghostY = e.clientY;
+
   for (const board of boards) {
     const rect = board.getBoundingClientRect();
     const midY = rect.top + rect.height / 2;
+    const midX = rect.left + rect.width / 2;
 
     // Clear previous indicators
-    board.classList.remove("drag-over-above", "drag-over-below");
+    board.classList.remove("drag-over-above", "drag-over-below", "drag-over-left", "drag-over-right");
 
-    if (e.clientY < midY) {
+    // Check if we're in the same row (Y within 30% of tile height)
+    const sameRow = Math.abs(ghostY - midY) < rect.height * 0.3;
+
+    if (sameRow) {
+      // Sideways drop targeting in the same row
+      if (ghostX < midX) {
+        board.classList.add("drag-over-left");
+        if (!foundTarget) {
+          dragState.dropTarget = { board, position: "left" };
+          foundTarget = true;
+        }
+      } else {
+        board.classList.add("drag-over-right");
+        if (!foundTarget) {
+          dragState.dropTarget = { board, position: "right" };
+          foundTarget = true;
+        }
+      }
+    } else if (ghostY < midY) {
       // Show drop indicator above this board
       board.classList.add("drag-over-above");
       if (!foundTarget) {
@@ -708,12 +736,17 @@ function handleInPlaceDragEnd(e) {
   let newIndex = dragState.currentIndex;
 
   if (dragState.dropTarget) {
-    const container = document.querySelector(".transit-boards");
-    if (container) {
-      const targetIndex = Array.from(container.children).indexOf(dragState.dropTarget.board);
-      if (dragState.dropTarget.position === "above") {
+    // Get target index from layout model (visible tiles only), not DOM order
+    const layout = layoutModel.getLayout();
+    const visibleTiles = layout.filter(t => !t.hidden);
+    const targetMode = dragState.dropTarget.board.dataset.mode;
+    const targetIndex = visibleTiles.findIndex(t => t.id === targetMode);
+    if (targetIndex !== -1) {
+      const position = dragState.dropTarget.position;
+      if (position === "above" || position === "left") {
         newIndex = targetIndex;
       } else {
+        // "below" or "right" - insert after target
         newIndex = targetIndex + 1;
       }
     }
@@ -724,7 +757,7 @@ function handleInPlaceDragEnd(e) {
   if (container) {
     const boards = container.querySelectorAll(".board:not([hidden]):not(.dragging)");
     boards.forEach(b => {
-      b.classList.remove("drag-over-above", "drag-over-below");
+      b.classList.remove("drag-over-above", "drag-over-below", "drag-over-left", "drag-over-right");
     });
   }
 

@@ -1,7 +1,7 @@
 // Playwright tests for edit mode drag-and-drop
 // Tests run in real browser with recorded fixtures
 
-import { test, describe, before, after } from "node:test";
+import { test, describe, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
 // Playwright is optional - skip if not available
@@ -11,6 +11,41 @@ try {
 } catch {
   console.log("Playwright not available, skipping browser tests");
 }
+
+// Playwright test expect helper
+let pwTest;
+if (playwright) {
+  try {
+    pwTest = await import("@playwright/test");
+  } catch {
+    console.log("@playwright/test not available, using custom expect");
+  }
+}
+
+const expect = pwTest?.expect || {
+  toBeVisible: async (locator) => {
+    const visible = await locator.isVisible();
+    if (!visible) throw new Error("Expected element to be visible");
+  },
+  toBeHidden: async (locator) => {
+    const hidden = await locator.isHidden();
+    if (!hidden) throw new Error("Expected element to be hidden");
+  },
+  toContainText: async (locator, text) => {
+    const content = await locator.textContent();
+    if (!content.includes(text)) throw new Error(`Expected "${text}" in "${content}"`);
+  },
+  toHaveAttribute: async (locator, name, value) => {
+    const attr = await locator.getAttribute(name);
+    if (attr !== value) throw new Error(`Expected ${name}="${value}", got "${attr}"`);
+  },
+  not: {
+    toBeHidden: async (locator) => {
+      const hidden = await locator.isHidden();
+      if (hidden) throw new Error("Expected element not to be hidden");
+    },
+  },
+};
 
 if (!playwright) {
   // Export empty test suite
