@@ -30,6 +30,7 @@ const boards = {
   ferry: document.querySelector('section.board[data-mode="ferry"]'),
   bus: document.querySelector('section.board[data-mode="bus"]'),
   fitness: document.querySelector('section.board[data-mode="fitness"]'),
+  toggles: document.querySelector('section.board[data-mode="toggles"]'),
 };
 
 const tabs = document.querySelectorAll(".mode-tabs [role=\"tab\"]");
@@ -49,6 +50,7 @@ const consecutiveFailures = {
   ferry: 0,
   bus: 0,
   fitness: 0,
+  toggles: 0,
 };
 
 // Track whether we have ever received good data for each board
@@ -57,6 +59,7 @@ const hasGoodData = {
   ferry: false,
   bus: false,
   fitness: false,
+  toggles: false,
 };
 
 // Destination tile cap per mode: 12 tiles while the DESTINATION cell is
@@ -280,6 +283,159 @@ function updateBoard(boardEl, data, mode, isWall = false) {
   renderDepartures(boardEl, data, mode, undefined, isWall);
 }
 
+// Toggle board functions
+const TOGGLE_POLL_INTERVAL_MS = 2000;
+let togglePollTimer = null;
+let previousTogglesVersion = 0;
+let previousTogglesData = null;
+
+async function fetchToggles() {
+  try {
+    const res = await fetch("/api/toggles");
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+      return { error: true, status: res.status, message: errorData.error || `HTTP ${res.status}` };
+    }
+    return await res.json();
+  } catch (err) {
+    console.error("Failed to fetch toggles:", err);
+    return { error: true, status: 0, message: err.message };
+  }
+}
+
+function renderToggles(boardEl, data) {
+  const grid = boardEl.querySelector(".toggles-grid");
+  if (!grid) return;
+
+  if (!data || !data.enabled) {
+    grid.innerHTML = "";
+    const div = document.createElement("div");
+    div.className = "loading-row";
+    div.textContent = "Toggles not configured";
+    grid.appendChild(div);
+    return;
+  }
+
+  const toggles = data.toggles || [];
+  if (!toggles.length) {
+    grid.innerHTML = "";
+    const div = document.createElement("div");
+    div.className = "loading-row";
+    div.textContent = "No toggles found";
+    grid.appendChild(div);
+    return;
+  }
+
+  // Check if we need to re-render (version changed)
+  if (previousTogglesData) {
+    const oldToggles = previousTogglesData.toggles || [];
+    let changed = false;
+    for (const toggle of toggles) {
+      const old = oldToggles.find(t => t.name === toggle.name);
+      if (old && old.value !== toggle.value) {
+        changed = true;
+        break;
+      }
+    }
+    if (!changed && data.version === previousTogglesVersion) {
+      // No changes, skip re-render
+      return;
+    }
+  }
+
+  grid.innerHTML = "";
+  for (const toggle of toggles) {
+    const tile = document.createElement("div");
+    tile.className = "toggle-tile";
+    tile.dataset.toggleName = toggle.name;
+
+    // Flip animation if value changed
+    if (previousTogglesData) {
+      const old = (previousTogglesData.toggles || []).find(t => t.name === toggle.name);
+      if (old && old.value !== toggle.value) {
+        tile.classList.add("flipping");
+      }
+    }
+
+    tile.innerHTML = `
+      <span class="toggle-label">${toggle.label}</span>
+      <div class="toggle-state">
+        <span class="toggle-value ${toggle.value ? "on" : "off"}">${toggle.value ? "ON" : "OFF"}</span>
+      </div>
+    `;
+
+    // Click to flip
+    tile.addEventListener("click", () => handleToggleClick(toggle.name, !toggle.value, tile));
+
+    grid.appendChild(tile);
+  }
+
+  previousTogglesData = { ...data };
+  previousTogglesVersion = data.version;
+}
+
+async function handleToggleClick(name, newValue, tileEl) {
+  // Show pending state
+  const valueEl = tileEl.querySelector(".toggle-value");
+  const pendingEl = document.createElement("span");
+  pendingEl.className = "toggle-pending";
+  pendingEl.textContent = "FLIPPING...";
+  tileEl.querySelector(".toggle-state").appendChild(pendingEl);
+  tileEl.classList.add("disabled");
+
+  try {
+    const res = await fetch(`/api/toggles/${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ value: newValue }),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      throw new Error(result.error || `HTTP ${res.status}`);
+    }
+    // Optimistic update - will be confirmed by next poll
+    valueEl.textContent = newValue ? "ON" : "OFF";
+    valueEl.className = `toggle-value ${newValue ? "on" : "off"}`;
+  } catch (err) {
+    console.error("Failed to flip toggle:", err);
+    // Revert on error
+    valueEl.textContent = newValue ? "OFF" : "ON";
+    valueEl.className = `toggle-value ${newValue ? "off" : "on"}`;
+  } finally {
+    pendingEl.remove();
+    tileEl.classList.remove("disabled");
+    tileEl.classList.remove("flipping");
+  }
+}
+
+async function pollToggles() {
+  const boardEl = boards.toggles;
+  if (!boardEl || boardEl.hidden) {
+    return;
+  }
+
+  const data = await fetchToggles();
+  if (data) {
+    if (data.error) {
+      handleBoardFailure(boardEl, "toggles", data.message, false);
+    } else {
+      handleBoardSuccess(boardEl, "toggles", data, false);
+    }
+  }
+}
+
+function startTogglePolling() {
+  if (togglePollTimer) return;
+  togglePollTimer = setInterval(pollToggles, TOGGLE_POLL_INTERVAL_MS);
+}
+
+function stopTogglePolling() {
+  if (togglePollTimer) {
+    clearInterval(togglePollTimer);
+    togglePollTimer = null;
+  }
+}
+
 async function poll() {
   const data = await fetchBoard();
   if (data) {
@@ -327,7 +483,11 @@ function handleBoardSuccess(boardEl, mode, data, isWall = false) {
   // Reset failure count on success
   consecutiveFailures[mode] = 0;
   hasGoodData[mode] = true;
-  updateBoard(boardEl, data, mode, isWall);
+  if (mode === "toggles") {
+    renderToggles(boardEl, data);
+  } else {
+    updateBoard(boardEl, data, mode, isWall);
+  }
 }
 
 function handleBoardFailure(boardEl, mode, message, isWall = false) {
@@ -491,6 +651,11 @@ function init() {
   setInterval(updateClock, 1000);
   poll();
   setInterval(poll, POLL_INTERVAL_MS);
+
+  // Start toggle polling if toggles board exists
+  if (boards.toggles) {
+    startTogglePolling();
+  }
 
   // Tab switching
   for (const tab of tabs) {

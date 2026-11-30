@@ -991,3 +991,129 @@ body {
     animation: none;
   }
 }
+
+/* Toggles board */
+.toggles-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 16px;
+}
+
+@media (max-width: 599px) {
+  .toggles-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    padding: 12px;
+  }
+}
+
+.toggle-tile {
+  background-color: var(--flap);
+  border: 1px solid var(--flap-edge);
+  border-radius: 4px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+  min-height: 44px;
+}
+
+.toggle-tile:hover {
+  background-color: var(--paper);
+  border-color: var(--accent);
+}
+
+.toggle-tile:active {
+  transform: scale(0.98);
+}
+
+.toggle-tile:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toggle-tile.flipping {
+  /* Flip animation handled by split-flap */
+}
+
+.toggle-tile .toggle-label {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: var(--ink);
+  text-align: center;
+}
+
+.toggle-tile .toggle-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.toggle-tile .toggle-value {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.5rem;
+  color: var(--ink);
+  min-width: 3ch;
+  text-align: center;
+}
+
+.toggle-tile .toggle-value.on {
+  color: var(--ok);
+}
+
+.toggle-tile .toggle-value.off {
+  color: var(--warn);
+}
+
+.toggle-tile .toggle-pending {
+  font-size: 0.625rem;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Wall view toggles */
+@media (max-width: 720px) and (max-height: 720px) {
+  .board[data-mode="toggles"] {
+    overflow: hidden;
+  }
+  
+  .toggles-grid {
+    padding: 8px;
+    gap: 4px;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  
+  .toggle-tile {
+    padding: 8px;
+    gap: 6px;
+  }
+  
+  .toggle-tile .toggle-label {
+    font-size: 0.625rem;
+  }
+  
+  .toggle-tile .toggle-value {
+    font-size: 2rem;
+  }
+}
+
+/* Toggle disabled state */
+.toggle-tile.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

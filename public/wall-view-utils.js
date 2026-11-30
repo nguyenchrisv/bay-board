@@ -13,6 +13,7 @@ function getWallModes(config) {
   if (config.ferry?.stops?.length > 0) modes.push("ferry");
   if (config.bus?.stops?.length > 0) modes.push("bus");
   if (config.strava?.enabled) modes.push("fitness");
+  if (config.posey?.enabled) modes.push("toggles");
   return modes;
 }
 
