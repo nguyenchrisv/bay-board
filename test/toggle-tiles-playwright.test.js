@@ -44,6 +44,7 @@ function createTestConfig() {
     wallRotationMs: 15_000,
     poseyTubeUrl: "http://localhost:9999", // Not used in tests (we use testPosey)
     poseyTubeToken: "test-token",
+    toggles: { enabled: true },
   });
 }
 
@@ -259,11 +260,14 @@ if (chromium) {
       assert.equal(tiles.length, 4);
 
       // Verify grid is single column on mobile
+      // getComputedStyle returns used pixel values (e.g., "327px"), not the authored "1fr"
       const gridStyle = await page.evaluate(() => {
         const row = document.querySelector(".toggle-tiles-row");
         return window.getComputedStyle(row).gridTemplateColumns;
       });
-      assert.ok(gridStyle.includes("1fr"));
+      // Single column = one track in the computed value
+      const columnCount = gridStyle.trim() ? gridStyle.split(/\s+/).length : 0;
+      assert.equal(columnCount, 1);
     });
 
     test("wall view square 720x720 toggle tiles render", async () => {
