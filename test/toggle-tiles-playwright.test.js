@@ -18,7 +18,11 @@ try {
   const playwright = await import("playwright");
   chromium = playwright.chromium;
 } catch {
-  // Playwright not installed - skip all tests in this suite
+  // Playwright not installed - skip all tests in this suite, LOUDLY
+  console.error(
+    "WARNING: Playwright not installed - browser tests SKIPPED (false-green risk). " +
+    "Install in a dev sandbox only (CI forbids deps): npm install @playwright/test && npx playwright install chromium"
+  );
   describe.skip("Toggle tiles Playwright screenshots (Playwright not available)", () => {
     test("skipped - Playwright not installed", () => {});
   });
@@ -278,18 +282,44 @@ if (chromium) {
       await page.waitForSelector('.split-flap-tile', { timeout: 10000 });
       await page.waitForSelector('section.board[data-mode="bart"]:not([hidden])', { timeout: 5000 });
 
-      // Click to advance through boards until we reach toggles
-      // Wall modes: bart, ferry, bus, fitness, toggles
-      for (let i = 0; i < 4; i++) {
-        await page.click("body");
-        await page.waitForTimeout(500);
-        await page.evaluate(() => window.__bayBoard && window.__bayBoard.poll && window.__bayBoard.poll());
-        await page.waitForTimeout(3000);
-      }
-
-      // Wait for toggle tiles board to appear
+      // Advance deterministically via the test hook until the toggles panel
+      // un-hides - blind timed clicks race the 15s rotation timer and assume
+      // a fixed mode count.
+      await page.waitForFunction(
+        () => window.__bayBoard && typeof window.__bayBoard.advanceWallBoard === "function",
+        { timeout: 10000 }
+      );
+      await page.waitForFunction(
+        () => {
+          const hook = window.__bayBoard;
+          if (document.getElementById("toggle-tiles") && !document.getElementById("toggle-tiles").hidden) return true;
+          hook.advanceWallBoard();
+          return false;
+        },
+        { timeout: 15000, polling: 100 }
+      );
       await page.waitForSelector("#toggle-tiles:not([hidden])", { timeout: 10000 });
       await page.waitForSelector(".toggle-tile", { timeout: 5000 });
+
+      // body[data-wall] must be set - wall-mode CSS (terminal tiles, layout) keys off it
+      const bodyWall = await page.evaluate(() => document.body.dataset.wall);
+      assert.equal(bodyWall, "square");
+
+      // Toggle tiles must be INSIDE the 720x720 viewport (not clipped below the fold)
+      const tilesVisible = await page.evaluate(() => {
+        const container = document.getElementById("toggle-tiles");
+        if (!container || container.hidden) return false;
+        const rect = container.getBoundingClientRect();
+        const first = container.querySelector(".toggle-tile");
+        const firstRect = first ? first.getBoundingClientRect() : null;
+        return {
+          container: rect.top >= 0 && rect.top < 720 && rect.height > 0 && rect.width > 0,
+          containerRect: { top: rect.top, bottom: rect.bottom },
+          firstTile: firstRect ? { top: firstRect.top, bottom: firstRect.bottom, visible: firstRect.top >= 0 && firstRect.bottom <= 720 } : null,
+        };
+      });
+      assert.ok(tilesVisible.container, `toggle-tiles container out of viewport: ${JSON.stringify(tilesVisible.containerRect)}`);
+      assert.ok(tilesVisible.firstTile && tilesVisible.firstTile.visible, `first tile clipped below fold: ${JSON.stringify(tilesVisible.firstTile)}`);
 
       // Take screenshot
       const screenshot = await page.screenshot({ path: "test-results/toggle-tiles-wall-720.png" });

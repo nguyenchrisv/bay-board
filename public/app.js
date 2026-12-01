@@ -378,6 +378,10 @@ function initWallMode(config) {
   currentWallModeIndex = 0;
   wallRotationInterval = getRotationInterval(config);
 
+  // Flag the active wall type on <body> - wall-mode CSS (terminal tiles, layout) keys off it
+  const wallType = new URLSearchParams(window.location.search).get("wall");
+  if (wallType) document.body.dataset.wall = wallType;
+
   // Hide mode tabs
   const modeTabs = document.querySelector(".mode-tabs");
   if (modeTabs) modeTabs.hidden = true;
@@ -433,7 +437,10 @@ function showWallBoardError(boardEl, message) {
 function showWallBoard(index) {
   // Hide all boards
   for (const board of Object.values(boards)) {
-    if (board) board.hidden = true;
+    if (board) {
+      board.hidden = true;
+      delete board.dataset.active;
+    }
   }
 
   // Hide toggle tiles container
@@ -447,6 +454,10 @@ function showWallBoard(index) {
     boardEl.hidden = false;
     boardEl.dataset.active = "true";
   }
+
+  // Wall mode shows one panel at a time: boards main OR toggle tiles
+  const boardsMain = document.querySelector("main.boards");
+  if (boardsMain) boardsMain.hidden = mode === "toggles";
 
   // Handle toggle tiles visibility
   if (mode === "toggles" && toggleTilesContainer) {

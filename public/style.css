@@ -881,6 +881,12 @@ body {
     display: block;
   }
 
+  /* display:block above defeats the hidden attribute - guard it so the
+     toggles wall mode can hide the boards panel entirely */
+  .boards[hidden] {
+    display: none;
+  }
+
   .transit-boards {
     display: block;
   }
@@ -1513,7 +1519,7 @@ body {
 /* Wall view (720x720) toggle tiles */
 @media (max-width: 720px) and (max-height: 720px) {
   .toggle-tiles {
-    padding: 0 8px 8px;
+    padding: 60px 8px 8px;
     max-width: 720px;
   }
 
