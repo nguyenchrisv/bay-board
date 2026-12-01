@@ -24,6 +24,7 @@ import { MAX_CONSECUTIVE_FAILURES, shouldShowError, resetConsecutiveFailures, ma
 
 import { LayoutModel } from "./layout-model.js";
 import { initToggleTiles, setToggleTilesVisible } from "./toggle-tiles.js";
+import { initWallKeyControls, setWallSleepOverlay } from "./wall-key-controls.js";
 
 const POLL_INTERVAL_MS = 30_000;
 const STALE_THRESHOLD_MS = 2 * 60 * 1000; // 2 minutes
@@ -406,6 +407,28 @@ function initWallMode(config) {
   // Add tap/click handler to advance to next board
   document.body.addEventListener("click", handleWallTap);
   document.body.addEventListener("keydown", handleWallKeydown);
+
+  // Wall key controls (issue #53): angel-island's 4 keys drive the wall view.
+  // Only when toggles are configured; otherwise the wall view runs exactly as before.
+  if (config.toggles?.enabled) {
+    initWallKeyControls({
+      onAdvance: (steps) => {
+        for (let i = 0; i < steps; i++) advanceWallBoard();
+        poll();
+      },
+      onPause: (paused) => {
+        if (paused) {
+          stopWallRotation();
+        } else {
+          startWallRotation(); // resume restarts the rotation timer from zero
+        }
+      },
+      onTerminal: (terminal) => {
+        document.body.dataset.wall = terminal ? "terminal" : "square";
+      },
+      onAsleep: (asleep) => setWallSleepOverlay(asleep),
+    });
+  }
 }
 
 function showBoardError(boardEl, message) {
