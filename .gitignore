@@ -26,5 +26,6 @@ Thumbs.db
 # Logs / coverage
 *.log
 coverage/
+test-results/
 bayboard-*.png
 test-results/

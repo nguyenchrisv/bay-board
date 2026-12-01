@@ -95,6 +95,27 @@ export class PoseyClient {
   async setPin(name, body) {
     return this.request("POST", `/pins/${encodeURIComponent(name)}`, body);
   }
+
+  // GET /toggles - list all toggles
+  async listToggles() {
+    const response = await this.request("GET", "/toggles");
+    // Normalize response: accept {toggles: [...], version: N} or bare array
+    if (Array.isArray(response)) {
+      return { toggles: response, version: 0 };
+    }
+    if (response && Array.isArray(response.toggles)) {
+      return {
+        toggles: response.toggles,
+        version: typeof response.version === "number" ? response.version : 0,
+      };
+    }
+    return { toggles: [], version: 0 };
+  }
+
+  // POST /toggles/:name with { flip: true } | { value: bool }
+  async setToggle(name, body) {
+    return this.request("POST", `/toggles/${encodeURIComponent(name)}`, body);
+  }
 }
 
 // PIN-code plumbing: hook for future PIN check on write routes

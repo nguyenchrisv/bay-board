@@ -15,6 +15,7 @@ function getWallModes(config) {
   if (config.ferry?.stops?.length > 0) modes.push("ferry");
   if (config.bus?.stops?.length > 0) modes.push("bus");
   if (config.strava?.enabled) modes.push("fitness");
+  if (config.toggles?.enabled) modes.push("toggles");
   return modes;
 }
 
@@ -81,6 +82,20 @@ describe("Wall view utilities", () => {
       const config = { bart: { stations: ["FTVL"] }, ferry: { stops: [] }, bus: { stops: [] }, strava: { enabled: true } };
       const modes = getWallModes(config);
       assert.deepEqual(modes, ["bart", "fitness"]);
+    });
+
+    test("includes toggles when toggles.enabled is true", () => {
+      const config = { bart: { stations: ["FTVL"] }, ferry: { stops: [] }, bus: { stops: [] }, toggles: { enabled: true } };
+      const modes = getWallModes(config);
+      assert.deepEqual(modes, ["bart", "toggles"]);
+    });
+
+    test("excludes toggles when raw poseyTubeUrl/Token given (sanitized config shape)", () => {
+      // The client only ever sees the sanitized /api/config, which exposes
+      // toggles.enabled as a boolean - never the raw poseyTubeUrl/Token.
+      const config = { bart: { stations: ["FTVL"] }, poseyTubeUrl: "http://x", poseyTubeToken: "t" };
+      const modes = getWallModes(config);
+      assert.deepEqual(modes, ["bart"]);
     });
   });
 

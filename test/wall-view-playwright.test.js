@@ -17,7 +17,11 @@ try {
   const playwright = await import("playwright");
   chromium = playwright.chromium;
 } catch {
-  // Playwright not installed - skip all tests in this suite
+  // Playwright not installed - skip all tests in this suite, LOUDLY
+  console.error(
+    "WARNING: Playwright not installed - browser tests SKIPPED (false-green risk). " +
+    "Install in a dev sandbox only (CI forbids deps): npm install @playwright/test && npx playwright install chromium"
+  );
   describe.skip("Wall view Playwright screenshots (Playwright not available)", () => {
     test("skipped - Playwright not installed", () => {});
   });

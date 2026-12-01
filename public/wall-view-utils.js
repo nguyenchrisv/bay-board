@@ -1,11 +1,12 @@
 // Wall view utilities: pure functions for square 720x720 display mode
+// Supports both ?wall=square and ?wall=terminal modes
 
-const WALL_MODES = ["bart", "ferry", "bus", "fitness"];
+const WALL_MODES = ["bart", "ferry", "bus", "fitness", "toggles"];
 const ROTATION_INTERVAL_MS = 15_000; // 15 seconds default
 
 function isWallMode() {
   const params = new URLSearchParams(window.location.search);
-  return params.get("wall") === "square";
+  return params.get("wall") === "square" || params.get("wall") === "terminal";
 }
 
 function getWallModes(config) {
@@ -13,6 +14,7 @@ function getWallModes(config) {
   if (config.ferry?.stops?.length > 0) modes.push("ferry");
   if (config.bus?.stops?.length > 0) modes.push("bus");
   if (config.strava?.enabled) modes.push("fitness");
+  if (config.toggles?.enabled) modes.push("toggles");
   return modes;
 }
 
