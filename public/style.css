@@ -1665,6 +1665,21 @@ body {
   }
 }
 
+/* Wall sleep overlay (issue #53, key4): full-screen black so the display has
+   nothing readable to burn in. pointer-events none so taps and polling keep
+   working underneath; polling wakes it again when key4 goes off. */
+.wall-sleep-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.wall-sleep-overlay[hidden] {
+  display: none;
+}
+
 /* Reduced motion for toggle tiles */
 @media (prefers-reduced-motion: reduce) {
   .toggle-tile-value .split-flap-tile.flipping .split-flap-half.top,
