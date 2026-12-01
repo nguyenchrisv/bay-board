@@ -8,6 +8,16 @@
   --warn: #B85C38;
   --ok: #5A7D5A;
   --tile-h: 1.8em;
+  /* Terminal wall theme (?wall=terminal, body[data-wall="terminal"]):
+     defined here because the terminal tile rules referenced these before
+     they existed, leaving tiles transparent with inherited text color. */
+  --term-bg: #16150F;
+  --term-border: #3D3A2E;
+  --term-fg: #E8E4D8;
+  --term-fg-muted: #9A9484;
+  --term-row-hover: #24221A;
+  --term-accent: #D97757;
+  --term-glow: 0 0 6px rgba(217, 119, 87, 0.55);
 }
 
 * {
