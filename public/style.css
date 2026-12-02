@@ -955,6 +955,7 @@ body {
 
   .transit-boards {
     display: block;
+    position: relative;
   }
 
   .board {
@@ -1736,6 +1737,27 @@ body {
   display: none;
 }
 
+/* Terminal scanlines overlay: CRT scanline effect for retro theme.
+   Fixed overlay above all content, pointer-events none so interaction passes through. */
+.wall-scanlines-overlay {
+  position: fixed;
+  inset: 0;
+  background-image: var(--term-scanlines);
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 1;
+}
+
+.wall-scanlines-overlay[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-scanlines-overlay {
+    background-image: none;
+  }
+}
+
 /* Reduced motion for toggle tiles */
 @media (prefers-reduced-motion: reduce) {
   .toggle-tile-value .split-flap-tile.flipping .split-flap-half.top,
@@ -1816,20 +1838,7 @@ body {
     line-height: 1.5;
   }
 
-  body[data-wall="terminal"]::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background-image: var(--term-scanlines);
-    pointer-events: none;
-    z-index: 100;
-    opacity: 1;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    body[data-wall="terminal"]::before {
-      background-image: none;
-    }
   }
 
   body[data-wall="terminal"] .header {
@@ -1878,6 +1887,7 @@ body {
 
   body[data-wall="terminal"] .transit-boards {
     display: block;
+    position: relative;
     height: 100%;
     overflow: hidden;
   }
@@ -1974,6 +1984,7 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    text-shadow: var(--term-glow);
   }
 
   body[data-wall="terminal"] .line-chip-cell {

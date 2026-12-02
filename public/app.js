@@ -470,6 +470,13 @@ function initWallMode(config) {
   if (wallModeType === "terminal" && terminalTheme) {
     document.documentElement.setAttribute("data-term-theme", terminalTheme);
     document.body.setAttribute("data-wall", "terminal");
+    // Create scanlines overlay for terminal mode (retro theme)
+    if (!document.querySelector(".wall-scanlines-overlay")) {
+      const scanlinesOverlay = document.createElement("div");
+      scanlinesOverlay.className = "wall-scanlines-overlay";
+      scanlinesOverlay.hidden = terminalTheme !== "retro";
+      document.body.appendChild(scanlinesOverlay);
+    }
   } else if (wallModeType === "square") {
     document.body.setAttribute("data-wall", "square");
   }
@@ -515,12 +522,34 @@ function initWallMode(config) {
         }
       },
       onTerminal: (terminal) => {
+        // Don't clobber URL-driven terminal mode (e.g., ?wall=terminal).
+        // If the URL explicitly requested terminal, let it win; key3 only
+        // controls when there's no explicit wall param.
+        const urlWallType = getWallModeType();
+        if (urlWallType === "terminal") {
+          // URL explicitly asked for terminal — ignore key3=false.
+          // But still honor key3=true in case it toggles on.
+          if (!terminal) return;
+        }
         document.body.dataset.wall = terminal ? "terminal" : "square";
         // Update terminal theme attribute when switching
         if (terminal) {
-          document.documentElement.setAttribute("data-term-theme", terminalTheme);
+          // Re-read theme in case it changed (e.g., ?theme=retro)
+          const currentTheme = getTerminalTheme();
+          document.documentElement.setAttribute("data-term-theme", currentTheme);
+          // Show scanlines overlay for retro theme
+          let scanlinesOverlay = document.querySelector(".wall-scanlines-overlay");
+          if (!scanlinesOverlay) {
+            scanlinesOverlay = document.createElement("div");
+            scanlinesOverlay.className = "wall-scanlines-overlay";
+            document.body.appendChild(scanlinesOverlay);
+          }
+          scanlinesOverlay.hidden = currentTheme !== "retro";
         } else {
           document.documentElement.removeAttribute("data-term-theme");
+          // Hide scanlines overlay when leaving terminal mode
+          const scanlinesOverlay = document.querySelector(".wall-scanlines-overlay");
+          if (scanlinesOverlay) scanlinesOverlay.hidden = true;
         }
       },
       onAsleep: (asleep) => setWallSleepOverlay(asleep),
