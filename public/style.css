@@ -35,11 +35,12 @@
   --term-bg: #F8F8F2;
   --term-fg: #282A36;
   --term-fg-muted: #6272A4;
-  --term-accent: #007ACC;
+  /* Darker accent for ≥4.5:1 line-chip contrast (light text on accent bg). */
+  --term-accent: #00589C;
   --term-header-bg: #E8E8E8;
   --term-border: #D0D0D0;
   --term-row-hover: #F0F0F0;
-  --term-cursor-color: #007ACC;
+  --term-cursor-color: #00589C;
   --term-glow: none;
   --term-scanlines: none;
 }
@@ -48,11 +49,12 @@
   --term-bg: #1E1E2E;
   --term-fg: #C0CAF5;
   --term-fg-muted: #545C7E;
-  --term-accent: #89B4FA;
+  /* Lighter accent for ≥4.5:1 line-chip contrast (dark text on accent bg). */
+  --term-accent: #98C3FC;
   --term-header-bg: #181825;
   --term-border: #313244;
   --term-row-hover: #292A3A;
-  --term-cursor-color: #89B4FA;
+  --term-cursor-color: #98C3FC;
   --term-glow: none;
   --term-scanlines: none;
 }
@@ -188,6 +190,10 @@ body {
   min-height: 44px;
 }
 
+.terminal-look-btn[hidden] {
+  display: none !important;
+}
+
 .terminal-look-btn:hover {
   background-color: var(--flap);
   color: var(--accent);
@@ -220,6 +226,8 @@ body {
 .header-title {
   margin: 0;
   white-space: nowrap;
+  /* Uppercase display is a CSS concern — the stored title keeps its case. */
+  text-transform: uppercase;
   overflow: hidden;
   text-overflow: ellipsis;
 }

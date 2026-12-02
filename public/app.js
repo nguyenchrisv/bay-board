@@ -28,47 +28,35 @@ import { LayoutModel } from "./layout-model.js";
 import { initToggleTiles, setToggleTilesVisible } from "./toggle-tiles.js";
 import { initWallKeyControls, setWallSleepOverlay } from "./wall-key-controls.js";
 
-// Terminal look helpers
-function getSavedTerminalLook() {
-  try {
-    return localStorage.getItem("bayboard:terminal-look") === "true";
-  } catch {
-    return false;
-  }
+import {
+  getSavedTerminalLook,
+  saveTerminalLook,
+  getSavedTerminalTheme,
+  saveTerminalTheme,
+  getSavedHeaderTitle,
+  saveHeaderTitle,
+  getTerminalTheme,
+  getHeaderTitle,
+  normalizeHeaderTitleInput,
+  DEFAULT_HEADER_TITLE,
+} from "./terminal-look-utils.js";
+
+// Resolve the effective terminal theme from the live environment
+// (URL param, saved preference, OS color-scheme preference).
+function currentTerminalTheme() {
+  return getTerminalTheme({
+    search: window.location.search,
+    savedTheme: getSavedTerminalTheme(),
+    prefersDark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+  });
 }
 
-function saveTerminalLook(enabled) {
-  try {
-    localStorage.setItem("bayboard:terminal-look", enabled ? "true" : "false");
-  } catch {}
-}
-
-function getSavedTerminalTheme() {
-  try {
-    return localStorage.getItem("bayboard:terminal-theme") || "auto";
-  } catch {
-    return "auto";
-  }
-}
-
-function saveTerminalTheme(theme) {
-  try {
-    localStorage.setItem("bayboard:terminal-theme", theme);
-  } catch {}
-}
-
-function getSavedHeaderTitle() {
-  try {
-    return localStorage.getItem("bayboard:header-title") || "";
-  } catch {
-    return "";
-  }
-}
-
-function saveHeaderTitle(title) {
-  try {
-    localStorage.setItem("bayboard:header-title", title);
-  } catch {}
+// Resolve the header title from the live environment (?title= wins).
+function currentHeaderTitle() {
+  return getHeaderTitle({
+    search: window.location.search,
+    savedTitle: getSavedHeaderTitle(),
+  });
 }
 
 // Dashboard toggle polling for key3
@@ -94,24 +82,28 @@ async function pollDashboardToggles() {
     if (!res.ok) return;
     const data = await res.json();
     if (data.enabled === false) return;
-    
+
     const toggles = data.toggles || [];
     const key3Toggle = toggles.find(t => t.name === "key3");
-    
+
     if (key3Toggle) {
       const key3On = key3Toggle.value === true;
-      
-      // Check if key3 state changed
+      const isFirstPoll = previousDashboardToggles.length === 0;
+
+      // Check if key3 state changed since the previous poll
       const prevKey3Toggle = previousDashboardToggles.find(t => t.name === "key3");
       const prevKey3On = prevKey3Toggle ? prevKey3Toggle.value === true : false;
-      
-      if (key3On !== prevKey3On) {
-        // Key3 changed - apply its state (overrides button)
+
+      // Boot follows the value: on the first poll, apply key3's current
+      // state even if unchanged, so a saved-ON look doesn't resurrect from
+      // localStorage while the physical key is off. After boot, the button
+      // owns the look until key3's value next CHANGES (edge-triggered).
+      if (key3On !== prevKey3On || isFirstPoll) {
         applyTerminalLook(key3On, true); // fromKey = true
         // Don't save to localStorage - key3 controls it directly
       }
     }
-    
+
     previousDashboardToggles = toggles;
   } catch (err) {
     console.error("Failed to fetch dashboard toggles:", err);
@@ -124,7 +116,9 @@ function applyTerminalLook(enabled, fromKey = false) {
   document.documentElement.dataset.look = enabled ? "terminal" : "";
   if (terminalLookBtn) {
     terminalLookBtn.setAttribute("aria-pressed", enabled ? "true" : "false");
-    terminalLookBtn.hidden = false;
+    // Button visibility is owned by the mode init: normal mode unhides it,
+    // wall mode hides it (initWallMode). Never unhide here — in wall mode
+    // the button must stay hidden regardless of look state.
   }
   // Sync terminal theme select
   if (terminalThemeSelect) {
@@ -152,33 +146,19 @@ function applyHeaderTitle(title) {
   headerTitle = title || "";
   if (headerTitleEl) {
     if (headerTitle) {
-      headerTitleEl.textContent = headerTitle.toUpperCase();
+      // Store/display the title as typed; CSS uppercases it for the
+      // split-flap look. JS never rewrites the case.
+      headerTitleEl.textContent = headerTitle;
     } else {
-      headerTitleEl.textContent = headerTitleEl.dataset.defaultTitle || "DEPARTURES";
+      headerTitleEl.textContent = headerTitleEl.dataset.defaultTitle || DEFAULT_HEADER_TITLE;
     }
   }
 }
 
-// Get terminal theme from URL (?theme=) or localStorage or OS preference
-function getTerminalTheme() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const urlTheme = urlParams.get("theme");
-  if (urlTheme && ["light", "dark", "retro", "auto"].includes(urlTheme)) {
-    return urlTheme;
-  }
-  const savedTheme = getSavedTerminalTheme();
-  if (savedTheme !== "auto") return savedTheme;
-  // Auto: use OS preference
-  if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    return "dark";
-  }
-  return "light";
-}
-
 function applyTerminalTheme(theme) {
-  // Resolve "auto" to actual theme
-  const resolvedTheme = theme === "auto" ? getTerminalTheme() : theme;
-  document.documentElement.setAttribute("data-term-theme", resolvedTheme);
+  // The theme is already resolved (never "auto") by currentTerminalTheme()
+  // or by the select handler (which re-resolves saved "auto" below).
+  document.documentElement.setAttribute("data-term-theme", theme);
   // Create or update scanlines overlay for retro theme
   let scanlinesOverlay = document.querySelector(".wall-scanlines-overlay");
   if (!scanlinesOverlay && terminalLookEnabled) {
@@ -187,22 +167,12 @@ function applyTerminalTheme(theme) {
     document.body.appendChild(scanlinesOverlay);
   }
   if (scanlinesOverlay) {
-    scanlinesOverlay.hidden = resolvedTheme !== "retro";
+    scanlinesOverlay.hidden = theme !== "retro";
   }
-  // Update terminal theme select
+  // Select always shows the saved preference (which may be "auto")
   if (terminalThemeSelect) {
-    terminalThemeSelect.value = theme === "auto" ? getSavedTerminalTheme() : theme;
+    terminalThemeSelect.value = getSavedTerminalTheme();
   }
-}
-
-// Get header title from URL (?title=) or localStorage
-function getHeaderTitle() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const urlTitle = urlParams.get("title");
-  if (urlTitle !== null) {
-    return urlTitle.trim();
-  }
-  return getSavedHeaderTitle();
 }
 
 const POLL_INTERVAL_MS = 30_000;
@@ -645,7 +615,7 @@ function handleBoardFailure(boardEl, mode, message, isWall = false, isTerminal =
 function initWallMode(config) {
   wallModeActive = true;
   wallModeType = getWallModeType(); // "square" or "terminal"
-  terminalTheme = wallModeType === "terminal" ? getTerminalTheme() : null;
+  terminalTheme = wallModeType === "terminal" ? currentTerminalTheme() : null;
   wallModes = getWallModes(config);
   currentWallModeIndex = 0;
   wallRotationInterval = getRotationInterval(config);
@@ -726,11 +696,10 @@ function initWallMode(config) {
         document.body.dataset.wall = terminal ? "terminal" : "square";
         // Also update html[data-look] for CSS
         document.documentElement.dataset.look = terminal ? "terminal" : "";
-        // Update terminal theme using applyTerminalTheme for proper auto resolution
+        // Update terminal theme (re-reads URL/localStorage/OS preference,
+        // e.g., ?theme=retro) with proper "auto" resolution
         if (terminal) {
-          // Re-read theme in case it changed (e.g., ?theme=retro)
-          const currentTheme = getTerminalTheme();
-          applyTerminalTheme(currentTheme);
+          applyTerminalTheme(currentTerminalTheme());
         } else {
           document.documentElement.removeAttribute("data-term-theme");
           // Hide scanlines overlay when leaving terminal mode
@@ -1227,20 +1196,15 @@ function saveHeaderTitleFromInput() {
   if (!headerTitleEl) return;
   const input = headerTitleEl.querySelector("input");
   if (!input) return;
-  
-  const newTitle = input.value.trim().toUpperCase();
-  const defaultTitle = headerTitleEl.dataset.defaultTitle || "DEPARTURES";
-  
-  if (newTitle === "" || newTitle === defaultTitle) {
-    // Empty or default - use default
-    headerTitle = "";
-    headerTitleEl.textContent = defaultTitle;
-    saveHeaderTitle("");
-  } else {
-    headerTitle = newTitle;
-    headerTitleEl.textContent = newTitle;
-    saveHeaderTitle(newTitle);
-  }
+
+  // Store the title as typed (case preserved); empty or the default title
+  // (case-insensitive) clears back to the default. Display uppercase is CSS.
+  const newTitle = normalizeHeaderTitleInput(input.value);
+  const defaultTitle = headerTitleEl.dataset.defaultTitle || DEFAULT_HEADER_TITLE;
+
+  headerTitle = newTitle;
+  saveHeaderTitle(newTitle);
+  headerTitleEl.textContent = newTitle || defaultTitle;
 }
 
 function addInPlaceEditControls() {
@@ -1363,14 +1327,12 @@ function init() {
   const savedTerminalLook = getSavedTerminalLook();
   const urlParams = new URLSearchParams(window.location.search);
   const urlWall = urlParams.get("wall");
-  
+
   // Apply terminal theme for both wall and dashboard
-  const terminalTheme = getTerminalTheme();
-  applyTerminalTheme(terminalTheme);
-  
+  applyTerminalTheme(currentTerminalTheme());
+
   // Apply header title from URL or localStorage
-  const headerTitle = getHeaderTitle();
-  applyHeaderTitle(headerTitle);
+  applyHeaderTitle(currentHeaderTitle());
 
   // Check for wall mode (square or terminal)
   if (isWallMode()) {
@@ -1406,6 +1368,8 @@ function init() {
 
   // Initialize terminal look from localStorage (dashboard)
   applyTerminalLook(savedTerminalLook, false);
+  // Normal mode owns the button: make it visible (wall mode keeps it hidden).
+  if (terminalLookBtn) terminalLookBtn.hidden = false;
 
   // Initialize toggle tiles in normal mode
   if (!toggleTilesInitialized) {
@@ -1418,9 +1382,13 @@ function init() {
   // Start dashboard toggle polling for key3 (if toggles enabled)
   startDashboardTogglePoll();
 
-  // Terminal look button handler
+  // Terminal look button handler (normal mode only — this code is never
+  // reached in wall mode, but stopPropagation keeps the click from ever
+  // bubbling into any body-level tap handler).
   if (terminalLookBtn) {
-    terminalLookBtn.addEventListener("click", () => {
+    terminalLookBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (wallModeActive) return; // safety: never toggle from a wall view
       const newLook = !terminalLookEnabled;
       applyTerminalLook(newLook, false);
       saveTerminalLook(newLook);
@@ -1432,7 +1400,8 @@ function init() {
     terminalThemeSelect.addEventListener("change", (e) => {
       const theme = e.target.value;
       saveTerminalTheme(theme);
-      applyTerminalTheme(theme);
+      // Resolve "auto" via the live environment before applying.
+      applyTerminalTheme(currentTerminalTheme());
     });
   }
 
