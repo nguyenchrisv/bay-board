@@ -956,6 +956,7 @@ body {
   .transit-boards {
     display: block;
     position: relative;
+    height: 100%;
   }
 
   .board {
