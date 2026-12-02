@@ -9,6 +9,28 @@ function isWallMode() {
   return params.get("wall") === "square" || params.get("wall") === "terminal";
 }
 
+function getWallModeType() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("wall"); // "square", "terminal", or null
+}
+
+function isTerminalWallMode() {
+  return getWallModeType() === "terminal";
+}
+
+function getTerminalTheme() {
+  const params = new URLSearchParams(window.location.search);
+  const theme = params.get("theme");
+  if (theme === "light" || theme === "dark" || theme === "retro") {
+    return theme;
+  }
+  // Default: follow prefers-color-scheme
+  if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    return "dark";
+  }
+  return "light";
+}
+
 function getWallModes(config) {
   const modes = ["bart"];
   if (config.ferry?.stops?.length > 0) modes.push("ferry");
@@ -45,6 +67,9 @@ function getRotationInterval(config) {
 
 export {
   isWallMode,
+  isTerminalWallMode,
+  getWallModeType,
+  getTerminalTheme,
   getWallModes,
   getNextModeIndex,
   formatWallDestination,
