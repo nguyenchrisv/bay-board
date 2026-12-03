@@ -34,7 +34,8 @@
 :root[data-term-theme="light"] {
   --term-bg: #F8F8F2;
   --term-fg: #282A36;
-  --term-fg-muted: #6272A4;
+  /* Muted ink ≥4.5:1 on bg (platform cells, timestamps, table heads). */
+  --term-fg-muted: #53648E;
   /* Darker accent for ≥4.5:1 line-chip contrast (light text on accent bg). */
   --term-accent: #00589C;
   --term-header-bg: #E8E8E8;
@@ -48,7 +49,8 @@
 :root[data-term-theme="dark"] {
   --term-bg: #1E1E2E;
   --term-fg: #C0CAF5;
-  --term-fg-muted: #545C7E;
+  /* Muted ink ≥4.5:1 on bg (platform cells, timestamps, table heads). */
+  --term-fg-muted: #8B93B8;
   /* Lighter accent for ≥4.5:1 line-chip contrast (dark text on accent bg). */
   --term-accent: #98C3FC;
   --term-header-bg: #181825;
@@ -62,7 +64,8 @@
 :root[data-term-theme="retro"] {
   --term-bg: #0A100A;
   --term-fg: #00FF41;
-  --term-fg-muted: #008F20;
+  /* Muted ink ≥4.5:1 on bg (platform cells, timestamps, table heads). */
+  --term-fg-muted: #00A024;
   --term-accent: #00FF41;
   --term-header-bg: #001500;
   --term-border: #003300;
@@ -1976,6 +1979,13 @@ html[data-look="terminal"] {
   color: var(--term-fg);
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* body declares color: var(--ink), which wins over inheritance from html —
+   without this the dashboard row text (destination, minutes, platform)
+   renders near-black ink on the dark terminal panel (retro/dark themes) */
+html[data-look="terminal"] body {
+  color: var(--term-fg);
 }
 
 html[data-look="terminal"] .header {

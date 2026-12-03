@@ -367,6 +367,65 @@ if (chromium) {
       }
     });
 
+    // Row-ink contrast (Richard, QA round 2): on the dashboard with the
+    // terminal look on, the rendered row text (destination, minutes,
+    // platform) must meet WCAG AA against the resolved board background in
+    // every theme. body declares color: var(--ink), so this guards the
+    // full inheritance chain, not just the declared custom properties.
+    test("AC2b: dashboard row text meets WCAG AA contrast in every terminal theme", async () => {
+      const page = await browser.newPage();
+      try {
+        for (const theme of ["light", "dark", "retro"]) {
+          await page.goto(`${baseUrl}/?theme=${theme}`);
+          await page.evaluate(() =>
+            localStorage.setItem("bayboard:terminal-look", "true")
+          );
+          await page.reload();
+          await page.waitForSelector(".departures .destination-cell", {
+            timeout: 15000,
+          });
+          const pairs = await page.evaluate(
+            ({ contrastSrc }) => {
+              const contrast = eval(contrastSrc);
+              const board = document.querySelector(
+                ".board[data-active='true']"
+              ) || document.querySelector(".board:not([hidden])");
+              const bg = getComputedStyle(board).backgroundColor;
+              const colors = {};
+              for (const [name, sel] of [
+                ["destination", ".destination-cell"],
+                ["minutes", ".minutes-cell"],
+                ["platform", ".platform-cell"],
+              ]) {
+                const cell = board.querySelector(sel);
+                if (cell) colors[name] = getComputedStyle(cell).color;
+              }
+              const out = {};
+              for (const [name, color] of Object.entries(colors)) {
+                out[name] = { color, bg, ratio: contrast(color, bg) };
+              }
+              return out;
+            },
+            { contrastSrc: contrastFn }
+          );
+          for (const [cell, { ratio, color, bg }] of Object.entries(pairs)) {
+            assert.ok(
+              ratio >= 4.5,
+              `${cell} contrast in ${theme} theme is ${ratio.toFixed(
+                2
+              )}:1 (color ${color} on ${bg}), needs >= 4.5:1`
+            );
+          }
+          assert.ok(
+            Object.keys(pairs).length >= 2,
+            `expected at least destination + minutes cells in ${theme} theme`
+          );
+        }
+      } finally {
+        await page.close();
+      }
+    });
+
     // AC4: header title editable in Edit layout mode; case preserved in
     // storage; display uppercased via CSS; ?title= overrides for RetroDisplay.
     test("AC4: header title edits persist with case preserved, ?title= wins", async () => {
