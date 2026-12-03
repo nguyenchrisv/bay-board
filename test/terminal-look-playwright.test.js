@@ -3,6 +3,9 @@
 //      across reload via localStorage.
 // AC2: line-chip colors meet WCAG AA (>= 4.5:1) in every terminal theme
 //      (light/dark/retro), verified from the resolved CSS custom properties.
+// AC2c: wall view row ink meets WCAG AA at DESKTOP width (1280x800) in
+//      every terminal theme (QA scope addition on PR #59 — the wall's
+//      row-ink rules must not depend on the ≤720x720 media query).
 // AC4: header title is editable in Edit layout mode, case is preserved in
 //      storage (uppercase is CSS), and ?title= overrides for RetroDisplay.
 // Wall regression (QA CRITICAL 1): the toggle button is hidden AND inert on
@@ -419,6 +422,68 @@ if (chromium) {
           assert.ok(
             Object.keys(pairs).length >= 2,
             `expected at least destination + minutes cells in ${theme} theme`
+          );
+        }
+      } finally {
+        await page.close();
+      }
+    });
+
+    // AC2c (QA scope addition, PR #59): the WALL view must pass the same
+    // row-ink contrast at DESKTOP width. The wall terminal mode sets
+    // html[data-look=terminal] too (app.js), so the body-level fg rule from
+    // AC2b covers it — but the wall's own row-ink rules live inside the
+    // ≤720x720 media query, so this locks the desktop width explicitly.
+    test("AC2c: wall row text meets WCAG AA at desktop width in every terminal theme", async () => {
+      const page = await browser.newPage();
+      try {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        for (const theme of ["light", "dark", "retro"]) {
+          await page.goto(`${baseUrl}/?clear=1`);
+          await page.evaluate(() => {
+            localStorage.removeItem("bayboard:terminal-look");
+            localStorage.removeItem("bayboard:terminal-theme");
+          });
+          await page.goto(`${baseUrl}/?wall=terminal&theme=${theme}`);
+          await page.waitForSelector('section.board[data-mode="bart"]:not([hidden])', { timeout: 15000 });
+          await page.waitForFunction(
+            (t) => document.documentElement.getAttribute("data-term-theme") === t,
+            theme,
+            { timeout: 5000 }
+          );
+          await page.waitForSelector(".departures .destination-cell", { timeout: 15000 });
+          const pairs = await page.evaluate(
+            ({ contrastSrc }) => {
+              const contrast = eval(contrastSrc);
+              const board = document.querySelector(
+                ".board[data-active='true']"
+              ) || document.querySelector(".board:not([hidden])");
+              const bg = getComputedStyle(board).backgroundColor;
+              const colors = {};
+              for (const [name, sel] of [
+                ["destination", ".destination-cell"],
+                ["minutes", ".minutes-cell"],
+              ]) {
+                const cell = board.querySelector(sel);
+                if (cell) colors[name] = getComputedStyle(cell).color;
+              }
+              const out = {};
+              for (const [name, color] of Object.entries(colors)) {
+                out[name] = { color, bg, ratio: contrast(color, bg) };
+              }
+              return out;
+            },
+            { contrastSrc: contrastFn }
+          );
+          for (const [cell, { ratio, color, bg }] of Object.entries(pairs)) {
+            assert.ok(
+              ratio >= 4.5,
+              `wall@1280 ${cell} contrast in ${theme} theme is ${ratio.toFixed(2)}:1 (color ${color} on ${bg}), needs >= 4.5:1`
+            );
+          }
+          assert.ok(
+            Object.keys(pairs).length >= 2,
+            `expected destination + minutes cells in wall@1280 ${theme} theme`
           );
         }
       } finally {
