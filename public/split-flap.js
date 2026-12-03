@@ -138,13 +138,14 @@ function createSplitFlapCell(text, changedIndices = [], cellClass = "", tileCoun
   return td;
 }
 
-function createLineChipCell(dep) {
+function createLineChipCell(dep, isTerminal = false) {
   const td = document.createElement("td");
   td.className = "line-chip-cell";
 
   const chip = document.createElement("span");
   chip.className = "line-chip";
-  if (dep.color) {
+  // In terminal mode, use theme colors via CSS; don't apply inline line color
+  if (dep.color && !isTerminal) {
     chip.style.backgroundColor = dep.color;
   }
   chip.textContent = chipLabel(dep.line);

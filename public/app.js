@@ -340,7 +340,7 @@ function renderDepartures(boardEl, data, mode, capOverride, isWall = false, isTe
     const tr = document.createElement("tr");
 
     // Line chip cell with visually hidden accessible label
-    const lineChipCell = createLineChipCell(dep);
+    const lineChipCell = createLineChipCell(dep, isTerminal);
     const accessibleLabel = getAccessibleLabel(dep);
     const srSpan = document.createElement("span");
     srSpan.className = "visually-hidden";
@@ -549,7 +549,7 @@ async function poll() {
         // configured boards with the same message.
         for (const [mode, boardEl] of Object.entries(boards)) {
           if (boardEl && configuredModes.has(mode)) {
-            handleBoardFailure(boardEl, mode, data.message, false, false);
+            handleBoardFailure(boardEl, mode, data.message, false, terminalLookEnabled);
           }
         }
       }
@@ -567,7 +567,7 @@ async function poll() {
       // Normal mode: update all boards
       for (const [mode, boardEl] of Object.entries(boards)) {
         if (boardEl && data[mode]) {
-          handleBoardSuccess(boardEl, mode, data[mode], false, false);
+          handleBoardSuccess(boardEl, mode, data[mode], false, terminalLookEnabled);
         }
       }
     }
@@ -1392,6 +1392,8 @@ function init() {
       const newLook = !terminalLookEnabled;
       applyTerminalLook(newLook, false);
       saveTerminalLook(newLook);
+      // Trigger immediate re-render so chips update to terminal/normal styles
+      poll();
     });
   }
 

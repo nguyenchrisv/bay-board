@@ -320,10 +320,18 @@ if (chromium) {
     });
 
     // AC2: line-chip text/bg pair meets WCAG AA (>= 4.5:1) in every theme.
+    // The test enables terminal look and measures the ACTUAL rendered chip
+    // (computed color vs backgroundColor), not just the CSS variables.
     test("AC2: line-chip colors meet WCAG AA contrast in every terminal theme", async () => {
       const page = await browser.newPage();
       try {
         for (const theme of ["light", "dark", "retro"]) {
+          // Set terminal look in localStorage BEFORE page load so initial render uses terminal mode
+          await page.goto(`${baseUrl}/?clear=1`);
+          await page.evaluate(() => {
+            localStorage.setItem("bayboard:terminal-look", "true");
+            localStorage.setItem("bayboard:terminal-theme", "auto");
+          });
           await page.goto(`${baseUrl}/?theme=${theme}`);
           await page.waitForSelector("h1.header-title", { timeout: 15000 });
           await page.waitForFunction(
@@ -332,16 +340,22 @@ if (chromium) {
             theme,
             { timeout: 5000 }
           );
+          // Wait for chips to render
+          await page.waitForSelector(".line-chip", { timeout: 5000 });
           const ratio = await page.evaluate(
-            ({ contrastSrc }) => {
+            ({ contrastSrc, theme }) => {
               const contrast = eval(contrastSrc);
-              const root = getComputedStyle(document.documentElement);
-              return contrast(
-                root.getPropertyValue("--term-accent").trim(),
-                root.getPropertyValue("--term-bg").trim()
-              );
+              const chip = document.querySelector(".line-chip");
+              if (!chip) throw new Error("no .line-chip found");
+              const style = getComputedStyle(chip);
+              const fg = style.color;
+              const bg = style.backgroundColor;
+              if (!bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent") {
+                throw new Error("chip has transparent background: " + bg);
+              }
+              return contrast(fg, bg);
             },
-            { contrastSrc: contrastFn }
+            { contrastSrc: contrastFn, theme }
           );
           assert.ok(
             ratio >= 4.5,
