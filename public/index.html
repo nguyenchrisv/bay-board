@@ -9,8 +9,12 @@
 </head>
 <body>
   <header class="header">
-    <h1>DEPARTURES</h1>
+    <h1 class="header-title" data-default-title="DEPARTURES">DEPARTURES</h1>
     <div class="header-actions">
+      <button class="terminal-look-btn" aria-label="Toggle terminal look" aria-pressed="false" hidden>
+        <svg class="terminal-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h12M6 16h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="terminal-btn-label">Terminal look</span>
+      </button>
       <button class="edit-layout-btn" aria-label="Edit layout" aria-expanded="false" aria-controls="edit-mode-panel" hidden>Edit layout</button>
       <time class="clock" aria-live="polite">00:00</time>
     </div>
@@ -129,6 +133,15 @@
       <button class="reset-layout-btn">Reset layout</button>
     </div>
     <div class="edit-mode-hidden" role="list" aria-label="Hidden tiles"></div>
+    <div class="edit-mode-prefs">
+      <label for="terminal-theme-select">Terminal theme</label>
+      <select id="terminal-theme-select" aria-label="Terminal theme variant">
+        <option value="auto" data-default>Auto (OS preference)</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="retro">Retro (green phosphor)</option>
+      </select>
+    </div>
     <button class="done-edit-btn">Done</button>
   </aside>
 
