@@ -1,0 +1,78 @@
+{
+ "checks": [
+  {
+   "width": 1280,
+   "checked": 20,
+   "blocked": [],
+   "pageErrors": []
+  },
+  {
+   "width": 900,
+   "checked": 20,
+   "blocked": [],
+   "pageErrors": []
+  },
+  {
+   "width": 375,
+   "checked": 20,
+   "blocked": [
+    "bart: edit-tile-move-btn under edit-tile-move-btn",
+    "bart: edit-tile-drag-handle under edit-tile-drag-handle",
+    "bart: edit-tile-width-btn under edit-tile-width-btn full-width",
+    "bart: edit-tile-visibility-btn hide-btn under edit-tile-visibility-btn hide-btn",
+    "ferry: edit-tile-move-btn under edit-tile-move-btn",
+    "ferry: edit-tile-move-btn under edit-tile-drag-handle",
+    "ferry: edit-tile-drag-handle under edit-tile-width-btn full-width",
+    "ferry: edit-tile-width-btn under edit-tile-visibility-btn hide-btn",
+    "ferry: edit-tile-visibility-btn hide-btn under edit-tile-controls-overlay",
+    "bus: edit-tile-move-btn under edit-tile-move-btn",
+    "bus: edit-tile-move-btn under edit-tile-drag-handle",
+    "bus: edit-tile-drag-handle under edit-tile-width-btn full-width",
+    "bus: edit-tile-width-btn under edit-tile-visibility-btn hide-btn",
+    "bus: edit-tile-visibility-btn hide-btn under edit-tile-controls-overlay"
+   ],
+   "pageErrors": []
+  }
+ ],
+ "drags": [
+  {
+   "width": 1280,
+   "before": [
+    "bart",
+    "ferry",
+    "bus",
+    "fitness"
+   ],
+   "after": [
+    "bart",
+    "bus",
+    "ferry",
+    "fitness"
+   ],
+   "changed": true
+  },
+  {
+   "width": 900,
+   "before": [
+    "bart",
+    "ferry",
+    "bus",
+    "fitness"
+   ],
+   "after": [
+    "bart",
+    "bus",
+    "ferry",
+    "fitness"
+   ],
+   "changed": true
+  }
+ ],
+ "shots": [
+  "edit-1280-before.png",
+  "edit-1280-after.png",
+  "edit-900-before.png",
+  "edit-900-after.png",
+  "edit-375.png"
+ ]
+}
