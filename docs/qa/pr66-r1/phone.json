@@ -1,0 +1,108 @@
+{
+ "dash": [
+  {
+   "w": 375,
+   "bodyWidth": 375,
+   "scrolls": false,
+   "tabsShown": true,
+   "rects": [
+    [
+     "bart",
+     139,
+     24,
+     327
+    ],
+    [
+     "ferry",
+     0,
+     0,
+     0
+    ],
+    [
+     "bus",
+     0,
+     0,
+     0
+    ],
+    [
+     "fitness",
+     0,
+     0,
+     0
+    ]
+   ],
+   "overlaps": [],
+   "pageErrors": []
+  },
+  {
+   "w": 390,
+   "bodyWidth": 390,
+   "scrolls": false,
+   "tabsShown": true,
+   "rects": [
+    [
+     "bart",
+     139,
+     24,
+     342
+    ],
+    [
+     "ferry",
+     0,
+     0,
+     0
+    ],
+    [
+     "bus",
+     0,
+     0,
+     0
+    ],
+    [
+     "fitness",
+     0,
+     0,
+     0
+    ]
+   ],
+   "overlaps": [],
+   "pageErrors": []
+  }
+ ],
+ "edit": [
+  {
+   "w": 375,
+   "checked": 20,
+   "blocked": 9,
+   "sample": [
+    "edit-tile-move-btn under edit-mode-prefs",
+    "edit-tile-move-btn under edit-mode-prefs",
+    "edit-tile-drag-handle under edit-mode-prefs",
+    "edit-tile-width-btn under edit-mode-prefs"
+   ],
+   "tilesVisible": [
+    "bart",
+    "ferry",
+    "bus",
+    "fitness"
+   ]
+  },
+  {
+   "w": 390,
+   "checked": 20,
+   "blocked": 9,
+   "sample": [
+    "edit-tile-move-btn under edit-mode-hidden",
+    "edit-tile-move-btn under edit-mode-hidden",
+    "edit-tile-drag-handle under edit-mode-hidden",
+    "edit-tile-width-btn under edit-mode-hidden"
+   ],
+   "tilesVisible": [
+    "bart",
+    "ferry",
+    "bus",
+    "fitness"
+   ]
+  }
+ ]
+}

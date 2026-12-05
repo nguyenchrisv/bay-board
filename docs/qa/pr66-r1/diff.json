@@ -1,0 +1,66 @@
+{
+ "views": [
+  {
+   "path": "/?wall=square",
+   "elements": 145,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=square&mode=bart",
+   "elements": 145,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=square&mode=ferry",
+   "elements": 145,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=square&mode=bus",
+   "elements": 145,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=square&mode=fitness",
+   "elements": 145,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=terminal",
+   "elements": 146,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=terminal&mode=bart",
+   "elements": 146,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=terminal&mode=ferry",
+   "elements": 146,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=terminal&mode=bus",
+   "elements": 146,
+   "diffs": 0,
+   "sample": []
+  },
+  {
+   "path": "/?wall=terminal&mode=fitness",
+   "elements": 146,
+   "diffs": 0,
+   "sample": []
+  }
+ ],
+ "totalElements": 1455,
+ "totalDiffs": 0
+}
