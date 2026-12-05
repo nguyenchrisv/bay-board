@@ -269,7 +269,7 @@ body {
 
 /* 720x720 wall mode: prevent title from pushing clock off-screen */
 @media (max-width: 720px) and (max-height: 720px) {
-  .header-title {
+  :where(body[data-wall]) .header-title {
     max-width: 60%;
     flex-shrink: 1;
   }
@@ -1017,18 +1017,18 @@ body {
 
 /* Wall view (720x720 square display) */
 @media (max-width: 720px) and (max-height: 720px) {
-  html, body {
+  html:where(:has(> body[data-wall])), body:where([data-wall]) {
     height: 720px;
     width: 720px;
     overflow: hidden;
   }
 
-  body {
+  body:where([data-wall]) {
     margin: 0;
     padding: 0;
   }
 
-  .header {
+  :where(body[data-wall]) .header {
     position: fixed;
     top: 0;
     left: 0;
@@ -1038,15 +1038,15 @@ body {
     font-size: 0.875rem;
   }
 
-  .clock {
+  :where(body[data-wall]) .clock {
     font-size: 0.875rem;
   }
 
-  .mode-tabs {
+  :where(body[data-wall]) .mode-tabs {
     display: none !important;
   }
 
-  .boards {
+  :where(body[data-wall]) .boards {
     padding: 60px 8px 8px;
     gap: 8px;
     max-width: 720px;
@@ -1056,17 +1056,17 @@ body {
 
   /* display:block above defeats the hidden attribute - guard it so the
      toggles wall mode can hide the boards panel entirely */
-  .boards[hidden] {
+  :where(body[data-wall]) .boards[hidden] {
     display: none;
   }
 
-  .transit-boards {
+  :where(body[data-wall]) .transit-boards {
     display: block;
     position: relative;
     height: 100%;
   }
 
-  .board {
+  :where(body[data-wall]) .board {
     position: absolute;
     top: 0;
     left: 0;
@@ -1078,46 +1078,46 @@ body {
     overflow: hidden;
   }
 
-  .board[hidden] {
+  :where(body[data-wall]) .board[hidden] {
     display: none;
   }
 
-  .board:not([hidden]) {
+  :where(body[data-wall]) .board:not([hidden]) {
     display: flex;
     flex-direction: column;
   }
 
-  .board-header {
+  :where(body[data-wall]) .board-header {
     flex-shrink: 0;
     padding: 8px 12px;
     background-color: var(--paper);
     border-bottom: 1px solid var(--flap-edge);
   }
 
-  .pictogram {
+  :where(body[data-wall]) .pictogram {
     width: 24px;
     height: 24px;
   }
 
-  .stop-name {
+  :where(body[data-wall]) .stop-name {
     font-size: 0.875rem;
   }
 
-  .updated {
+  :where(body[data-wall]) .updated {
     font-size: 0.625rem;
   }
 
-  .departures {
+  :where(body[data-wall]) .departures {
     flex: 1;
     overflow: hidden;
     font-size: 1rem;
   }
 
-  .departures thead {
+  :where(body[data-wall]) .departures thead {
     display: none;
   }
 
-  .departures tbody {
+  :where(body[data-wall]) .departures tbody {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -1125,46 +1125,46 @@ body {
     overflow: hidden;
   }
 
-  .departures tr {
+  :where(body[data-wall]) .departures tr {
     display: flex;
     gap: 8px;
     background: none;
   }
 
-  .departures tr:hover {
+  :where(body[data-wall]) .departures tr:hover {
     background: none;
   }
 
-  .departures td {
+  :where(body[data-wall]) .departures td {
     padding: 4px 0;
     border: none;
     background: none;
   }
 
-  .line-chip-cell {
+  :where(body[data-wall]) .line-chip-cell {
     flex-shrink: 0;
     width: 48px;
   }
 
-  .line-chip {
+  :where(body[data-wall]) .line-chip {
     min-width: 48px;
     padding: 4px 8px;
     font-size: 0.75rem;
   }
 
-  .destination-cell {
+  :where(body[data-wall]) .destination-cell {
     flex: 1;
     min-width: 0;
   }
 
-  .minutes-cell {
+  :where(body[data-wall]) .minutes-cell {
     flex-shrink: 0;
     width: 60px;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
 
-  .platform-cell {
+  :where(body[data-wall]) .platform-cell {
     flex-shrink: 0;
     width: 80px;
     text-align: right;
@@ -1172,33 +1172,33 @@ body {
   }
 
   /* Larger split-flap tiles for wall view readability */
-  .split-flap-container {
+  :where(body[data-wall]) .split-flap-container {
     gap: 1px;
     font-size: 1.5rem;
   }
 
-  .split-flap-tile {
+  :where(body[data-wall]) .split-flap-tile {
     width: 1.4em;
     height: 2.2em;
     --tile-h: 2.2em;
     border-radius: 3px;
   }
 
-  .split-flap-half .char-inner {
+  :where(body[data-wall]) .split-flap-half .char-inner {
     line-height: 2.2em;
   }
 
-  .empty-row td {
+  :where(body[data-wall]) .empty-row td {
     padding: 20px;
     font-size: 1rem;
   }
 
-  .loading-row td {
+  :where(body[data-wall]) .loading-row td {
     padding: 20px;
     font-size: 1rem;
   }
 
-  .error-row td {
+  :where(body[data-wall]) .error-row td {
     padding: 20px;
     font-size: 1rem;
     color: var(--warn);
@@ -1586,6 +1586,19 @@ body {
   }
 }
 
+/* Phones (issue #65): edit mode hides the mode tabs, so show every non-hidden
+   tile stacked (not just the active tab's) and leave scroll room under the
+   45vh bottom sheet so each tile's controls can be reached. */
+@media (max-width: 599px) {
+  .edit-mode .board:not([hidden]) {
+    display: flex;
+  }
+
+  .edit-mode .boards {
+    padding-bottom: calc(45vh + 16px);
+  }
+}
+
 /* Responsive edit mode panel */
 @media (max-width: 599px) {
   .edit-mode-panel {
@@ -1595,8 +1608,8 @@ body {
     border-top: 2px solid var(--flap-edge);
     bottom: 0;
     top: auto;
-    height: 70vh;
-    max-height: 70vh;
+    height: 45vh;
+    max-height: 45vh;
   }
 
   .edit-mode-header {
@@ -1762,12 +1775,12 @@ body {
 
 /* Wall view (720x720) toggle tiles */
 @media (max-width: 720px) and (max-height: 720px) {
-  .toggle-tiles {
+  :where(body[data-wall]) .toggle-tiles {
     padding: 60px 8px 8px;
     max-width: 720px;
   }
 
-  .toggle-tiles-row {
+  :where(body[data-wall]) .toggle-tiles-row {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -1775,7 +1788,7 @@ body {
     justify-content: center;
   }
 
-  .toggle-tile {
+  :where(body[data-wall]) .toggle-tile {
     flex-direction: row;
     align-items: center;
     padding: 8px 16px;
@@ -1784,32 +1797,32 @@ body {
     max-height: 80px;
   }
 
-  .toggle-tile-label {
+  :where(body[data-wall]) .toggle-tile-label {
     flex: 0 0 120px;
     font-size: 0.875rem;
   }
 
-  .toggle-tile-value {
+  :where(body[data-wall]) .toggle-tile-value {
     flex: 1;
     display: flex;
     justify-content: center;
   }
 
-  .toggle-tile-value .split-flap-container {
+  :where(body[data-wall]) .toggle-tile-value .split-flap-container {
     font-size: 2rem;
   }
 
-  .toggle-tile-value .split-flap-tile {
+  :where(body[data-wall]) .toggle-tile-value .split-flap-tile {
     width: 1.4em;
     height: 2.2em;
     --tile-h: 2.2em;
   }
 
-  .toggle-tile-value .split-flap-half .char-inner {
+  :where(body[data-wall]) .toggle-tile-value .split-flap-half .char-inner {
     line-height: 2.2em;
   }
 
-  .toggle-tile-meta {
+  :where(body[data-wall]) .toggle-tile-meta {
     flex-direction: row;
     flex-wrap: wrap;
     gap: 8px;
@@ -2577,7 +2590,7 @@ html[data-look="terminal"][data-term-theme="retro"] .wall-scanlines-overlay {
 
 /* Fix for square view: first departure row sits under header at 720x720 */
 @media (max-width: 720px) and (max-height: 720px) {
-  .boards {
+  :where(body[data-wall]) .boards {
     padding-top: 72px; /* 60px header + 12px gap */
   }
   
