@@ -40,6 +40,7 @@ function mapToggleStates(toggles) {
 let wallKeyPollTimer = null;
 let previousKeyVersion = -1; // -1 so a first version of 0 still processes (same fix as PR #50)
 let previousKeyToggles = new Map();
+let previousPaused = null; // last key2 state applied; null = not applied yet (issue #55)
 let sleepOverlay = null;
 
 function ensureSleepOverlay() {
@@ -82,11 +83,25 @@ async function pollWallKeys(hooks) {
 
   // key2/3/4: follow the value (idempotent, so re-applying is safe).
   const state = mapToggleStates(data.toggles);
-  if (hooks.onPause) hooks.onPause(state.paused);
+  // key2: only act on a pause/resume transition (issue #55). Every key press bumps
+  // the version, and re-applying "not paused" restarted the rotation timer, so
+  // frequent key activity could defer rotation forever.
+  if (pauseTransition(previousPaused, state.paused) && hooks.onPause) hooks.onPause(state.paused);
+  previousPaused = state.paused;
   if (hooks.onTerminal) hooks.onTerminal(state.terminal);
   if (hooks.onAsleep) hooks.onAsleep(state.asleep);
 
   previousKeyToggles = nextMap;
+}
+
+/**
+ * True when key2's pause state must be applied: the first time we see it, or when it
+ * changed. Repeats of the same state (any other key bumping the version) are no-ops.
+ * @param {boolean|null} previous - last applied state, null before the first poll
+ * @param {boolean} next - state from this poll
+ */
+function pauseTransition(previous, next) {
+  return previous === null || previous !== next;
 }
 
 function startWallKeyPoll(hooks) {
@@ -108,6 +123,7 @@ function initWallKeyControls(hooks) {
 
 export {
   keyFlipSteps,
+  pauseTransition,
   mapToggleStates,
   initWallKeyControls,
   stopWallKeyPoll,

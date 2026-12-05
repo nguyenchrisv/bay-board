@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { keyFlipSteps, mapToggleStates, WALL_KEY_POLL_INTERVAL_MS } from "../public/wall-key-controls.js";
+import { pauseTransition, keyFlipSteps, mapToggleStates, WALL_KEY_POLL_INTERVAL_MS } from "../public/wall-key-controls.js";
 
 describe("Wall key controls - keyFlipSteps (issue #53 AC1)", () => {
   test("advances one step per physical flip", () => {
@@ -87,5 +87,21 @@ describe("Wall key controls - mapToggleStates (issue #53 AC2/AC3/AC4)", () => {
 describe("Wall key controls - poll interval (issue #53 AC6)", () => {
   test("polls about once a second", () => {
     assert.equal(WALL_KEY_POLL_INTERVAL_MS, 1_000);
+  });
+});
+
+
+describe("pauseTransition (issue #55)", () => {
+  test("first poll applies the state either way", () => {
+    assert.equal(pauseTransition(null, false), true);
+    assert.equal(pauseTransition(null, true), true);
+  });
+  test("pause and resume are transitions", () => {
+    assert.equal(pauseTransition(false, true), true);
+    assert.equal(pauseTransition(true, false), true);
+  });
+  test("same state on a version bump is not a transition", () => {
+    assert.equal(pauseTransition(false, false), false);
+    assert.equal(pauseTransition(true, true), false);
   });
 });
