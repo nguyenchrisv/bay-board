@@ -4,6 +4,8 @@
 // AC2: the header title input is readable while editing (>= 4.5:1 on the header).
 // AC3: no stray "…" in the LINE column: the chip fits its cell (no overflow).
 // AC4: the strike that trips ERROR updates the counter (no stale "2/3" left).
+// AC5: the terminal wall view keeps its 48px chips (the dashboard chip fix must
+//      not reach the wall; Winston, PR #67 QA).
 
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -117,6 +119,27 @@ suite("Terminal look polish (issue #60)", () => {
         for (const c of cells) {
           assert.ok(c.scroll <= c.client, `cell overflows (${c.scroll} > ${c.client}) and would draw "…"`);
           assert.equal(c.chipOverflow, false, "chip label not truncated");
+        }
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
+
+  for (const theme of ["light", "retro"]) {
+    test(`AC5: ?wall=terminal&theme=${theme}: wall chips keep their 48px width`, async () => {
+      const ctx = await browser.newContext({ viewport: { width: 720, height: 720 } });
+      await ctx.route("**/api/board**", (r) => r.fulfill({ json: good() }));
+      const page = await ctx.newPage();
+      try {
+        await page.goto(`${baseUrl}/?wall=terminal&theme=${theme}`);
+        await page.waitForSelector(".board:not([hidden]) .line-chip");
+        const chips = await page.$$eval(".board:not([hidden]) .line-chip", (els) =>
+          els.map((e) => ({ minWidth: getComputedStyle(e).minWidth, width: e.getBoundingClientRect().width })));
+        assert.ok(chips.length >= 2);
+        for (const c of chips) {
+          assert.equal(c.minWidth, "48px");
+          assert.ok(c.width >= 48, `wall chip width ${c.width}`);
         }
       } finally {
         await ctx.close();

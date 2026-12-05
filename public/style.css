@@ -2154,9 +2154,9 @@ html[data-look="terminal"] .edit-mode .header-title input {
 }
 
 /* Chip column (issue #60): the terminal chip's 48px min-width overflowed the
-   47px column by 1px, so the cell's text-overflow drew a stray "…". Let the
+   dashboard's 47px column by 1px, so the cell's text-overflow drew a stray "…". Let the
    chip shrink to the column; the label is <= 3 chars and still fits. */
-html[data-look="terminal"] .line-chip-cell .line-chip {
+html[data-look="terminal"] body:not([data-wall]) .line-chip-cell .line-chip {
   min-width: 0;
   max-width: 100%;
 }
