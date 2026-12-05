@@ -22,7 +22,7 @@ import {
   getRotationInterval,
 } from "./wall-view-utils.js";
 
-import { MAX_CONSECUTIVE_FAILURES, shouldShowError, resetConsecutiveFailures, markGoodDataReceived } from "./error-logic.js";
+import { MAX_CONSECUTIVE_FAILURES, shouldShowError, resetConsecutiveFailures, markGoodDataReceived, decideBoardAction } from "./error-logic.js";
 
 import { LayoutModel } from "./layout-model.js";
 import { initToggleTiles, setToggleTilesVisible } from "./toggle-tiles.js";
@@ -555,22 +555,49 @@ async function poll() {
       }
       return;
     }
-    // Success - process data
+    // Endpoint OK: dispatch each board on its own state (issue #45). A board with
+    // an error field is a per-board failure and must not wipe the last good rows.
     if (wallModeActive) {
       // In wall mode, only update the currently visible board
       const currentMode = wallModes[currentWallModeIndex];
       const boardEl = boards[currentMode];
-      if (boardEl && data[currentMode]) {
-        handleBoardSuccess(boardEl, currentMode, data[currentMode], true, wallModeType === "terminal");
+      if (boardEl) {
+        dispatchBoard(boardEl, currentMode, data[currentMode], true, wallModeType === "terminal");
       }
     } else {
-      // Normal mode: update all boards
       for (const [mode, boardEl] of Object.entries(boards)) {
-        if (boardEl && data[mode]) {
-          handleBoardSuccess(boardEl, mode, data[mode], false, terminalLookEnabled);
+        if (boardEl) {
+          dispatchBoard(boardEl, mode, data[mode], false, terminalLookEnabled);
         }
       }
     }
+  }
+}
+
+function dispatchBoard(boardEl, mode, board, isWall, isTerminal) {
+  switch (decideBoardAction(board, hasGoodData[mode])) {
+    case "render":
+      handleBoardSuccess(boardEl, mode, board, isWall, isTerminal);
+      break;
+    case "render-stale":
+      // The server still holds rows from before this page loaded: show them (the
+      // board is stale, so updateBoard shows the badge) and count the failure.
+      hasGoodData[mode] = true;
+      updateBoard(boardEl, board, mode, isWall, isTerminal);
+      handleBoardFailure(boardEl, mode, board.error, isWall, isTerminal);
+      break;
+    case "fail":
+      handleBoardFailure(boardEl, mode, board.error, isWall, isTerminal);
+      break;
+    case "wait": {
+      // Server just started: replace the static placeholder (Loading…/COMING SOON
+      // on a configured board) with an honest waiting row; keep any real rows.
+      const placeholder = boardEl.querySelector(".departures tbody tr.loading-row td");
+      if (placeholder) placeholder.textContent = "Waiting for data…";
+      break;
+    }
+    default: // skip
+      break;
   }
 }
 
