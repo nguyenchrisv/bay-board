@@ -312,6 +312,28 @@ if (chromium) {
       assert.notEqual(await visibleBoard(page), afterStep);
     });
 
+    // AC7 (issue #55): other key activity bumps the toggles version every poll;
+    // with key2 off the whole time, rotation must still advance on schedule.
+    // Before the fix each bump re-applied "not paused" and restarted the timer.
+    test("AC7: version bumps without a pause change do not defer rotation", async () => {
+      const { client } = await setupWallKeys({ rotationMs: 2_500 });
+      await gotoWall(page);
+      await new Promise((resolve) => setTimeout(resolve, 1200)); // first key poll applied
+      const seen = new Set([await visibleBoard(page)]);
+      // Bump the version every 400 ms (api flips: no advance, no pause change) for 7 s.
+      const bumper = setInterval(() => client.apiFlip("key4"), 400);
+      try {
+        const end = Date.now() + 7000;
+        while (Date.now() < end) {
+          seen.add(await visibleBoard(page));
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+      } finally {
+        clearInterval(bumper);
+      }
+      assert.ok(seen.size >= 2, `rotation advanced under key activity (boards seen: ${[...seen]})`);
+    });
+
     // AC3: key3 switches square/terminal look without a reload.
     test("AC3: key3 switches square/terminal theme without reload", async () => {
       const { client } = await setupWallKeys({ rotationMs: 60_000 });
