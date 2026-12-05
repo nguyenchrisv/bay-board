@@ -1,0 +1,107 @@
+{
+ "themes": [
+  {
+   "theme": "light",
+   "bodyBg": "rgb(248, 248, 242)",
+   "termBg": "rgb(248, 248, 242)",
+   "bodyMatchesTheme": true,
+   "selectThemed": {
+    "bg": "rgb(248, 248, 242)",
+    "color": "rgb(40, 42, 54)"
+   },
+   "toolbarContrast": 5.50096136437142,
+   "titleContrast": 11.62223395716406,
+   "panelBg": "rgb(248, 248, 242)",
+   "panelTextContrast": 13.359134716531573,
+   "headingContrast": 13.359134716531573,
+   "inputColor": "rgb(40, 42, 54)",
+   "inputContrastOnHeader": 11.62223395716406,
+   "errors": []
+  },
+  {
+   "theme": "dark",
+   "bodyBg": "rgb(30, 30, 46)",
+   "termBg": "rgb(30, 30, 46)",
+   "bodyMatchesTheme": true,
+   "selectThemed": {
+    "bg": "rgb(30, 30, 46)",
+    "color": "rgb(192, 202, 245)"
+   },
+   "toolbarContrast": 5.438622458524037,
+   "titleContrast": 10.874398585577117,
+   "panelBg": "rgb(30, 30, 46)",
+   "panelTextContrast": 10.159622286480255,
+   "headingContrast": 10.159622286480255,
+   "inputColor": "rgb(192, 202, 245)",
+   "inputContrastOnHeader": 10.874398585577117,
+   "errors": []
+  },
+  {
+   "theme": "retro",
+   "bodyBg": "rgb(10, 16, 10)",
+   "termBg": "rgb(10, 16, 10)",
+   "bodyMatchesTheme": true,
+   "selectThemed": {
+    "bg": "rgb(10, 16, 10)",
+    "color": "rgb(0, 255, 65)"
+   },
+   "toolbarContrast": 5.54679111377457,
+   "titleContrast": 13.890364763638516,
+   "panelBg": "rgb(10, 16, 10)",
+   "panelTextContrast": 14.092226422851294,
+   "headingContrast": 14.092226422851294,
+   "inputColor": "rgb(0, 255, 65)",
+   "inputContrastOnHeader": 13.890364763638516,
+   "errors": []
+  }
+ ],
+ "chips": [
+  {
+   "width": 900,
+   "cells": 4,
+   "overflow": 0,
+   "chipTextOverflow": [
+    "ellipsis"
+   ]
+  },
+  {
+   "width": 1000,
+   "cells": 4,
+   "overflow": 0,
+   "chipTextOverflow": [
+    "ellipsis"
+   ]
+  },
+  {
+   "width": 1280,
+   "cells": 4,
+   "overflow": 0,
+   "chipTextOverflow": [
+    "ellipsis"
+   ]
+  },
+  {
+   "width": 1440,
+   "cells": 4,
+   "overflow": 0,
+   "chipTextOverflow": [
+    "ellipsis"
+   ]
+  },
+  {
+   "width": 1920,
+   "cells": 4,
+   "overflow": 0,
+   "chipTextOverflow": [
+    "ellipsis"
+   ]
+  }
+ ],
+ "counter": {
+  "strikes": [
+   "UPDATED (stale - 1/3 failures)",
+   "UPDATED (stale - 2/3 failures)",
+   "UPDATED (error - 3/3 failures)"
+  ]
+ }
+}
