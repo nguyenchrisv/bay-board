@@ -622,6 +622,11 @@ function handleBoardFailure(boardEl, mode, message, isWall = false, isTerminal =
       showWallBoardError(boardEl, message, isTerminal);
     } else {
       showBoardError(boardEl, message);
+      // Issue #60: the strike that trips ERROR must not leave "stale - 2/3" behind.
+      const updatedEl = boardEl.querySelector(".updated");
+      if (updatedEl && updatedEl.textContent) {
+        updatedEl.textContent = `UPDATED (error - ${consecutiveFailures[mode]}/${MAX_CONSECUTIVE_FAILURES} failures)`;
+      }
     }
   } else {
     // We have good data and haven't hit max failures yet
