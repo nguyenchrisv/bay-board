@@ -2119,6 +2119,48 @@ html[data-look="terminal"] .line-chip {
   text-shadow: none;
 }
 
+/* Dashboard terminal look (issue #60): remap the base palette onto the theme so
+   every surface follows it: the page between tiles, the Edit layout panel, the
+   tile toolbars and the theme select. Scoped to the dashboard: the wall views
+   (body[data-wall]) already style their own surfaces and stay unchanged. */
+html[data-look="terminal"] body:not([data-wall]) {
+  --paper: var(--term-bg);
+  --flap: var(--term-bg);
+  --flap-edge: var(--term-border);
+  --ink: var(--term-fg);
+  --ink-muted: var(--term-fg-muted);
+  --accent: var(--term-accent);
+  background-color: var(--term-bg);
+}
+
+html[data-look="terminal"] body:not([data-wall]) .edit-tile-controls-overlay {
+  background-color: var(--term-header-bg);
+}
+
+/* The drag handle is a <button>: drop the UA button face so it follows the
+   theme (on retro the glow turned the light face into white blocks). */
+html[data-look="terminal"] body:not([data-wall]) .edit-tile-drag-handle {
+  background: transparent;
+  border: 1px solid var(--term-border);
+  color: var(--term-fg-muted);
+  text-shadow: none;
+}
+
+/* The title input used --flap (light text on the classic accent header); on a
+   terminal header it needs the header's own ink. */
+html[data-look="terminal"] .edit-mode .header-title input {
+  color: var(--term-fg);
+  border-color: var(--term-border);
+}
+
+/* Chip column (issue #60): the terminal chip's 48px min-width overflowed the
+   47px column by 1px, so the cell's text-overflow drew a stray "…". Let the
+   chip shrink to the column; the label is <= 3 chars and still fits. */
+html[data-look="terminal"] .line-chip-cell .line-chip {
+  min-width: 0;
+  max-width: 100%;
+}
+
 html[data-look="terminal"] .minutes-cell.boarding {
   color: var(--term-accent);
   font-weight: 700;
