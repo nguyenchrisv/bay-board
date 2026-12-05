@@ -1,0 +1,49 @@
+▶ Header clock in every view (issue #57)
+  ✔ dashboard: clock matches local HH:MM within 1 s of load and ticks (500.307121ms)
+  ✖ wall square: clock matches local HH:MM within 1 s of load and ticks (228.533703ms)
+  ✖ wall terminal: clock matches local HH:MM within 1 s of load and ticks (280.025736ms)
+✖ Header clock in every view (issue #57) (1168.653603ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1638.537724
+
+✖ failing tests:
+
+test at test/clock-playwright.test.js:45:5
+✖ wall square: clock matches local HH:MM within 1 s of load and ticks (228.533703ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '00:00' !== '13:59'
+  
+      at TestContext.<anonymous> (file:///tmp/qa63/test/clock-playwright.test.js:55:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '00:00',
+    expected: '13:59',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/clock-playwright.test.js:45:5
+✖ wall terminal: clock matches local HH:MM within 1 s of load and ticks (280.025736ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '00:00' !== '13:59'
+  
+      at TestContext.<anonymous> (file:///tmp/qa63/test/clock-playwright.test.js:55:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '00:00',
+    expected: '13:59',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
